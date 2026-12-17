@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, OnChanges } from '@angular/core';
+import { Component, NgZone, OnInit, OnDestroy, OnChanges } from '@angular/core';
 import { SongService } from "../../../../core/services/api/song.service";
 import { ActivatedRoute, Router } from "@angular/router";
 import { PlayerService } from "../../../../core/services/design/player.service";
@@ -14,6 +14,9 @@ import { SectionService } from 'src/app/core/services/api/section.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
 import { SeoService } from 'src/app/core/services/global/seo.service';
 import { AuthenticationService } from 'src/app/core/services/global/authentication.service';
+
+// Lien partagé (?promote=1) : la prise de rendez-vous s'ouvre après 15 secondes d'écoute
+const CALENDLY_AFTER_SECONDS = 15;
 
 declare global {
   interface Window {
@@ -61,6 +64,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   private destroy$ = new Subject<void>();
   private promoTriggeredForUrl = new Set<string>();
+  private listenTimer: ReturnType<typeof setInterval> | null = null;
   // Administrateur connecté : message de confirmation au partage
   private isAdmin = false;
 
@@ -77,7 +81,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     private notify: NotifyService,
     private sectionService: SectionService,
     private seo: SeoService,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private zone: NgZone
   ) {
   }
 
@@ -102,6 +107,32 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.getBackground();
   }
 
+
+  /** La chanson de la fiche est en cours d'écoute (lecteur du site ou version créatoké) */
+  private get isListening(): boolean {
+    const inPlayer = this.playerService.isPlaying && this.playerService.activeSong?.id === this.song?.id;
+    const creatoke = this.audioElement && !this.audioElement.paused && !this.audioElement.ended;
+    return Boolean(inPlayer || creatoke);
+  }
+
+  private stopListenTimer() {
+    if (this.listenTimer) clearInterval(this.listenTimer);
+    this.listenTimer = null;
+  }
+
+  // Compte les secondes réellement écoutées (les pauses ne comptent pas), puis ouvre Calendly
+  private openCalendlyAfterListening(title?: string) {
+    this.stopListenTimer();
+    if (this.activatedRoute.snapshot.queryParamMap.get("promote") !== "1") return;
+    let seconds = 0;
+    this.zone.runOutsideAngular(() => {
+      this.listenTimer = setInterval(() => {
+        if (!this.isListening || ++seconds < CALENDLY_AFTER_SECONDS) return;
+        this.stopListenTimer();
+        this.zone.run(() => this.checkPromoteAndOpenCalendly(title));
+      }, 1000);
+    });
+  }
 
   private checkPromoteAndOpenCalendly(title?: string) {
     const promote = this.activatedRoute.snapshot.queryParamMap.get("promote") === "1";
@@ -337,6 +368,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   ngOnDestroy(): void {
     this.routerSubscription?.unsubscribe();
+    this.stopListenTimer();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -387,7 +419,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${this.song?.youtubeURL}`);
       this.sanitizeHtml(this.song.spotifyURL);
       this.audioElement = new Audio(this.song?.creatoke ?? "");
-      this.checkPromoteAndOpenCalendly(this.song.title || "");
+      this.openCalendlyAfterListening(this.song.title || "");
       this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
     }).catch((error) => {
       console.error('getSongBySlug error:', error);
@@ -402,8 +434,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   copySongUrl(): void {
-    const url = `${window.location.origin}${this.router.url}`;
-    const promoteUrl = url.includes("?") ? `${url}&promote=1` : `${url}?promote=1`;
+    // L'adresse peut déjà contenir ?promote=1 (lien partagé, rendez-vous pas encore proposé)
+    const promoteUrl = `${window.location.origin}${this.router.url.split(/[?#]/)[0]}?promote=1`;
 
     // API moderne
     if (navigator.clipboard?.writeText) {
@@ -430,11 +462,11 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   private onCopySuccess() {
     this.copied = true;
     setTimeout(() => this.copied = false, 2000);
-    // Admin : rappel que le lien copié ouvre la prise de rendez-vous Calendly (?promote=1)
+    // Admin : rappel que le lien copié propose la prise de rendez-vous Calendly (?promote=1)
     if (this.isAdmin) {
       const title = (this.song?.title ?? '').trim();
       this.notify.success(
-        `Le lien de ${title ? `« ${title} »` : 'la chanson'} a été copié dans le presse-papiers, avec la prise de rendez-vous Calendly.`
+        `Le lien de ${title ? `« ${title} »` : 'la chanson'} a été copié dans le presse-papiers, avec la prise de rendez-vous Calendly après ${CALENDLY_AFTER_SECONDS} secondes d'écoute.`
       );
     }
   }

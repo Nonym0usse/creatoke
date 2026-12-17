@@ -29,6 +29,15 @@ export interface VideoPostStatus {
     results: PublishResult[];
 }
 
+// Vidéo déjà publiée : videoUrl est null si le fichier n'est plus sur le serveur
+export interface PublishedVideo extends VideoPostStatus {
+    title: string;
+    description: string;
+    link: string | null;
+    createdAt: string;
+    videoUrl: string | null;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -53,6 +62,20 @@ export class VideoPublishService {
      */
     publish(body: FormData): Promise<{ status: number; data: { status: 'running'; id: number } }> {
         return this.axiosInterceptorService.getAxiosInstance().post(ApiConstant.API + '/video/publish', body, { headers: this.headers });
+    }
+
+    /**
+     * Vidéos déjà publiées, les plus récentes d'abord
+     */
+    listPosts(): Promise<{ data: PublishedVideo[] }> {
+        return this.axiosInterceptorService.getAxiosInstance().get(ApiConstant.API + '/video/posts', { headers: this.headers });
+    }
+
+    /**
+     * Republie une vidéo gardée sur le serveur (même suivi que publish)
+     */
+    republish(id: number, body: { title: string; description: string; link?: string; networks: string }): Promise<{ data: { status: 'running'; id: number } }> {
+        return this.axiosInterceptorService.getAxiosInstance().post(ApiConstant.API + `/video/posts/${id}/republish`, body, { headers: this.headers });
     }
 
     /**

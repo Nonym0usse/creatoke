@@ -9,11 +9,12 @@
                 <span class="legal__eyebrow"><i class="ri-video-upload-line"></i> Outils</span>
                 <h1 class="legal__title">Publier une <span class="text-primary">vidéo</span></h1>
                 <p class="legal__intro">Remplissez les étapes 1 à 5, puis cliquez sur le bouton
-                    « Publier la vidéo » : elle part sur tous les réseaux choisis en une seule fois.</p>
+                    « Publier la vidéo » : elle part sur tous les réseaux choisis en une seule fois. Vos vidéos déjà
+                    publiées sont en bas de la page.</p>
             </header>
         </div>
 
-        <form class="card pv-form" [formGroup]="videoForm" (ngSubmit)="validatePublishing()" novalidate>
+        <form id="pv-form" class="card pv-form" [formGroup]="videoForm" (ngSubmit)="validatePublishing()" novalidate>
 
             <div class="pv-field">
                 <span class="pv-label"><span class="pv-num">1</span> Choisissez votre vidéo</span>
@@ -119,7 +120,15 @@
                 <p class="pv-hint" *ngIf="availablePlatforms.length">Tout est coché d'avance : cliquez sur un réseau
                     pour le retirer.</p>
                 <p class="pv-hint" *ngIf="availablePlatforms.length && unavailableNames.length">Pas connecté pour le
-                    moment : {{ unavailableNames.join(', ') }}.</p>
+                    moment : {{ unavailableNames.join(', ') }}. Pour l'ajouter, connectez le compte sur
+                    <a href="https://app.upload-post.com/manage-users" target="_blank" rel="noopener">Upload-Post</a>,
+                    puis rechargez cette page.</p>
+                <p class="pv-hint pv-already" *ngIf="duplicateNames">
+                    <i class="ri-information-line"></i> Cette vidéo est déjà sur : {{ duplicateNames }}. Elle y
+                    apparaîtra une deuxième fois si vous laissez ces réseaux cochés.
+                    <button type="button" class="btn btn-outline-secondary" *ngIf="hasNewNetworks" [disabled]="isLoading"
+                        (click)="keepNewNetworks()">Garder seulement les autres réseaux</button>
+                </p>
             </div>
 
             <div class="pv-actions">
@@ -165,5 +174,50 @@
                 </ul>
             </div>
         </form>
+
+        <!-- Vidéos déjà publiées -->
+        <div class="card pv-history">
+            <h2 class="pv-history__title"><i class="ri-history-line"></i> Vidéos déjà publiées</h2>
+            <p class="pv-hint">« Republier » remplit le formulaire ci-dessus : vous pouvez changer le texte et les réseaux,
+                rien ne part avant votre clic sur « Publier la vidéo ».</p>
+            <p class="pv-error" *ngIf="historyError">La liste n'a pas pu être chargée. Rechargez la page dans un instant.</p>
+            <p class="pv-hint" *ngIf="!historyError && !history.length">Aucune vidéo pour le moment.</p>
+
+            <article class="pv-post" *ngFor="let post of visibleHistory; trackBy: trackPost">
+                <video *ngIf="post.videoUrl; else noFile" class="pv-post__media" [src]="post.videoUrl + '#t=0.1'"
+                    preload="metadata" controls playsinline></video>
+                <ng-template #noFile><span class="pv-post__media pv-post__media--none"><i class="ri-film-line"></i></span></ng-template>
+
+                <div class="pv-post__body">
+                    <strong class="pv-post__title">{{ post.title }}</strong>
+                    <small>{{ postDate(post) }}</small>
+                    <p class="pv-post__text">{{ post.description }}</p>
+                    <p class="pv-post__state" *ngIf="post.status === 'running'">Publication en cours…</p>
+                    <p class="pv-error" *ngIf="post.status === 'failed'">Échec : {{ post.error }}</p>
+                    <div class="pv-post__networks" *ngIf="post.results.length">
+                        <ng-container *ngFor="let r of post.results">
+                            <a *ngIf="r.status === 'ok' && r.url" [href]="r.url" target="_blank" rel="noopener"
+                                title="Voir la publication"><i [class]="platformOf(r.network)?.icon"></i>
+                                {{ platformOf(r.network)?.name }}</a>
+                            <span *ngIf="r.status === 'ok' && !r.url"><i [class]="platformOf(r.network)?.icon"></i>
+                                {{ platformOf(r.network)?.name }}</span>
+                            <span *ngIf="r.status !== 'ok'" class="is-error" [title]="r.message || ''"><i
+                                    [class]="platformOf(r.network)?.icon"></i> {{ platformOf(r.network)?.name }} : non
+                                publiée</span>
+                        </ng-container>
+                    </div>
+                    <div class="pv-post__actions" *ngIf="post.status !== 'running'">
+                        <button type="button" class="btn btn-outline-secondary" [disabled]="isLoading" (click)="reuse(post)">
+                            <i [class]="post.videoUrl ? 'ri-repeat-line' : 'ri-file-copy-line'"></i>
+                            {{ post.videoUrl ? 'Republier' : 'Reprendre le texte' }}</button>
+                        <small *ngIf="!post.videoUrl">Le fichier n'est pas sur le site : choisissez la vidéo sur votre
+                            ordinateur à l'étape 1.</small>
+                    </div>
+                </div>
+            </article>
+
+            <button type="button" class="btn btn-outline-secondary" *ngIf="history.length > historyShown"
+                (click)="showMoreHistory()">Voir plus de vidéos</button>
+        </div>
     </div>
 </div>

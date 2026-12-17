@@ -3,7 +3,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DomSanitizer, SafeUrl, Title } from '@angular/platform-browser';
 import { CategoryService } from 'src/app/core/services/api/category.service';
 import { SongService } from 'src/app/core/services/api/song.service';
-import { NetworkId, PublishResult, VideoPostStatus, VideoPublishService } from 'src/app/core/services/api/video-publish.service';
+import { NotifyService } from 'src/app/core/services/global/notify.service';
+import { NetworkId, PublishedVideo, PublishResult, VideoPostStatus, VideoPublishService } from 'src/app/core/services/api/video-publish.service';
 
 // Limites appliquées par l'API (routes/admin/videoPublish.ts) : 512 Mo, description tronquée à 280 caractères.
 const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
@@ -18,6 +19,8 @@ const normalize = (text: string) => (text ?? '').normalize('NFD').replace(/[\u03
 // Suivi de la publication (faite en arrière-plan par l'API via Upload-Post)
 const POLL_INTERVAL_MS = 5000;
 const POLL_MAX_MS = 45 * 60 * 1000;
+// Vidéos déjà publiées affichées d'un coup (« Voir plus » ajoute les suivantes)
+const HISTORY_PAGE = 6;
 
 @Component({
   selector: 'app-publish-video',
@@ -52,6 +55,12 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
   selectedSong: SongOption | null = null;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Vidéos déjà publiées, et celle que l'on republie (son fichier est déjà sur le serveur)
+  history: PublishedVideo[] = [];
+  historyShown = HISTORY_PAGE;
+  historyError = false;
+  reused: PublishedVideo | null = null;
+
   // Détail par réseau de la dernière publication
   results: (PublishResult & { name: string; icon: string })[] = [];
 
@@ -68,12 +77,13 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
   statusMessage = '';
 
   constructor(private categoryService: CategoryService, private fb: FormBuilder, private videoPublishService: VideoPublishService, private title: Title,
-    private sanitizer: DomSanitizer, private songService: SongService
+    private sanitizer: DomSanitizer, private songService: SongService, private notify: NotifyService
   ) {
     this.videoForm = this.fb.group({
       title: ['', Validators.required],
       description: ['', [Validators.required, Validators.maxLength(MAX_DESCRIPTION)]],
-      video: [null as File | null, Validators.required],
+      // Fichier choisi sur l'ordinateur, ou vidéo déjà publiée
+      video: [null as File | PublishedVideo | null, Validators.required],
     });
   }
 
@@ -81,6 +91,7 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
     this.getBackground();
     this.getNetworks();
     this.getSongs();
+    this.getHistory();
     this.title.setTitle('Créatoke | Publier une vidéo sur les plateformes');
   }
 
@@ -122,6 +133,88 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
     } catch (e) {
       console.error(e);
     }
+  }
+
+  async getHistory() {
+    try {
+      this.history = (await this.videoPublishService.listPosts()).data;
+      this.historyError = false;
+    } catch (e) {
+      console.error(e);
+      this.historyError = true;
+    }
+  }
+
+  get visibleHistory(): PublishedVideo[] {
+    return this.history.slice(0, this.historyShown);
+  }
+
+  showMoreHistory() {
+    this.historyShown += HISTORY_PAGE;
+  }
+
+  trackPost(_index: number, post: PublishedVideo) {
+    return post.id;
+  }
+
+  postDate(post: PublishedVideo): string {
+    return new Date(post.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  platformOf(id: NetworkId) {
+    return this.platforms.find(p => p.id === id);
+  }
+
+  /** Remplit le formulaire avec une vidéo déjà publiée : rien ne part avant « Publier la vidéo » */
+  async reuse(post: PublishedVideo) {
+    if (this.isLoading) return;
+    if (this.videoForm.dirty || this.videoForm.value.video instanceof File) {
+      const ok = await this.notify.confirm({
+        title: 'Remplacer ce que vous avez préparé ?',
+        message: `Le formulaire sera rempli avec « ${post.title} ».`,
+        confirmLabel: 'Remplacer',
+      });
+      if (!ok) return;
+    }
+    this.reset();
+    this.videoForm.patchValue({ title: post.title, description: post.description });
+    const slug = post.link?.split('?')[0].replace(/\/$/, '').split('/').pop();
+    this.selectedSong = this.songs.find(s => s.slug === slug) ?? null;
+    if (post.videoUrl) {
+      this.reused = post;
+      this.videoForm.patchValue({ video: post });
+      this.previewUrl = post.videoUrl;
+      this.previewSafeUrl = post.videoUrl;
+      this.fileName = 'Vidéo déjà publiée';
+    }
+    // Après l'affichage de l'aperçu, qui décale la page
+    setTimeout(() => document.getElementById('pv-form')?.scrollIntoView({ block: 'start' }));
+  }
+
+  /** Réseaux où la vidéo reprise est déjà en ligne, toutes publications confondues */
+  get alreadyOn(): NetworkId[] {
+    if (!this.reused) return [];
+    const published = this.history
+      .filter(p => p.videoUrl === this.reused?.videoUrl)
+      .reduce((ids, p) => ids.concat(p.results.filter(r => r.status === 'ok').map(r => r.network)), [] as NetworkId[]);
+    return this.platforms.map(p => p.id).filter(id => published.includes(id));
+  }
+
+  /** Parmi eux, ceux qui sont cochés : la vidéo y serait en double */
+  get duplicateNames(): string {
+    const selected = this.selectedNetworks;
+    return this.alreadyOn.filter(id => selected.includes(id)).map(id => this.platformOf(id)?.name).join(', ');
+  }
+
+  /** Il reste des réseaux connectés où la vidéo n'est pas encore */
+  get hasNewNetworks(): boolean {
+    const done = this.alreadyOn;
+    return this.availablePlatforms.some(p => !done.includes(p.id));
+  }
+
+  keepNewNetworks() {
+    const done = this.alreadyOn;
+    for (const p of this.availablePlatforms) p.selected = !done.includes(p.id);
   }
 
   /** Chansons correspondant à la recherche (toutes si le champ est vide) */
@@ -171,7 +264,8 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
     return [
       invalid('video') ? 'la vidéo (étape 1)' : '',
       invalid('title') ? 'le titre (étape 2)' : '',
-      invalid('description') ? 'le texte (étape 3)' : '',
+      this.videoForm.get('description')?.hasError('maxlength') ? 'un texte plus court (étape 3)'
+        : invalid('description') ? 'le texte (étape 3)' : '',
       !this.selectedNetworks.length ? 'un réseau (étape 5)' : '',
     ].filter(Boolean);
   }
@@ -224,7 +318,8 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
   }
 
   private clearPreview() {
-    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    if (this.previewUrl && !this.reused) URL.revokeObjectURL(this.previewUrl);
+    this.reused = null;
     this.previewUrl = null;
     this.previewSafeUrl = null;
     this.fileName = '';
@@ -235,10 +330,16 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
     return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.ceil(bytes / 1024)} Ko`;
   }
 
-  reset() {
+  // Formulaire vide, tous les réseaux connectés cochés
+  private clearForm() {
     this.videoForm.reset();
     this.selectedSong = null;
     this.clearPreview();
+    for (const p of this.platforms) p.selected = p.configured !== false;
+  }
+
+  reset() {
+    this.clearForm();
     this.fileError = '';
     this.status = 'idle';
     this.results = [];
@@ -253,16 +354,22 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
 
     const { title, description, video } = this.videoForm.value as any;
     const link = this.songLink;
-    const form = new FormData();
-    form.append('title', title);
-    form.append('description', description);
-    if (link) form.append('link', link);
-    form.append('networks', this.selectedNetworks.join(','));
-    form.append('video', video);
+    const networks = this.selectedNetworks.join(',');
 
     try {
       // L'API répond dès la vidéo reçue ; compression et publication continuent de son côté
-      const res = await this.videoPublishService.publish(form);
+      let res: { data: { id: number } };
+      if (this.reused) {
+        res = await this.videoPublishService.republish(this.reused.id, { title, description, networks, ...(link ? { link } : {}) });
+      } else {
+        const form = new FormData();
+        form.append('title', title);
+        form.append('description', description);
+        if (link) form.append('link', link);
+        form.append('networks', networks);
+        form.append('video', video);
+        res = await this.videoPublishService.publish(form);
+      }
       this.waitForPost(res.data.id, title, Date.now());
     } catch (e: any) {
       console.error(e);
@@ -299,6 +406,7 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
 
   private showResult(post: VideoPostStatus, title: string) {
     this.isLoading = false;
+    this.getHistory();
     if (post.status === 'failed') {
       this.status = 'error';
       this.statusMessage = `La publication a échoué : ${post.error ?? 'erreur inconnue'}`;
@@ -323,10 +431,6 @@ export class PublishVideoComponent implements OnInit, OnDestroy {
         ? 'La vidéo n\'a été publiée sur aucun réseau.'
         : 'Aucun réseau n\'est connecté : la vidéo n\'a pas été publiée.';
     }
-    if (published) {
-      this.videoForm.reset();
-      this.selectedSong = null;
-      this.clearPreview();
-    }
+    if (published) this.clearForm();
   }
 }

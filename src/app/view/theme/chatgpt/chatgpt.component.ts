@@ -50,7 +50,7 @@ export class ChatgptComponent implements OnInit {
             id: 'video', label: 'Vidéos et réseaux sociaux', icon: 'ri-video-upload-line', items: [
                 { label: 'Publier une vidéo', detail: 'Instagram, TikTok, YouTube, Facebook, LinkedIn, X, Threads et Bluesky, à partir d\'un lien Google Drive ou Dropbox', example: 'Publie cette vidéo sur tous les réseaux.', kind: 'action' },
                 { label: 'Un texte adapté à chaque réseau', detail: 'et le choix des réseaux', example: 'Description complète pour YouTube, hashtags pour Instagram, ton professionnel pour LinkedIn, seulement ces trois réseaux.', kind: 'action' },
-                { label: 'Joindre le lien d\'une chanson', detail: 'ajouté à la fin du texte, il ouvre la fiche et la prise de rendez-vous Calendly', example: 'Publie la vidéo avec le lien de MUITA.', kind: 'action' },
+                { label: 'Joindre le lien d\'une chanson', detail: 'ajouté à la fin du texte, il ouvre la fiche, puis la prise de rendez-vous Calendly après 15 secondes d\'écoute', example: 'Publie la vidéo avec le lien de MUITA.', kind: 'action' },
                 { label: 'Voir les vidéos publiées et le résultat de chaque réseau', example: 'La vidéo est-elle bien partie sur YouTube ? · Qu\'a-t-on publié ce mois-ci ?', kind: 'read' },
             ]
         },

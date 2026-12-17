@@ -7,6 +7,7 @@ $muted: rgba(var(--cr-ink-rgb), 0.75);
 $line: 1px solid rgba(var(--cr-ink-rgb), 0.1);
 
 .pv-form {
+  scroll-margin-top: 6rem;
   max-width: 48rem;
   margin: 1.5rem auto 0;
   padding: 2rem;
@@ -226,3 +227,69 @@ $line: 1px solid rgba(var(--cr-ink-rgb), 0.1);
 }
 
 button.pv-song:hover { background: rgba(84, 56, 209, 0.16); }
+
+.pv-hint a { color: $light; text-decoration: underline; }
+.pv-already .btn { display: block; margin-top: 0.6rem; }
+
+// Vidéos déjà publiées
+.pv-history {
+  max-width: 48rem;
+  margin: 1.5rem auto 0;
+  padding: 2rem;
+  border: $line;
+  font-size: 1.0625rem;
+
+  &__title { margin: 0; font-size: 1.35rem; color: $ink; i { color: $light; } }
+  > .btn { align-self: center; margin-top: 1.25rem; }
+}
+
+.pv-post {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
+  border-bottom: $line;
+
+  &__media {
+    flex: none;
+    width: 11rem;
+    height: 11rem;
+    border-radius: 0.6rem;
+    object-fit: contain;
+    background: #000;
+
+    &--none { display: grid; place-items: center; font-size: 2.5rem; color: $muted; background: rgba(var(--cr-ink-rgb), 0.06); }
+  }
+
+  &__body { flex: 1; min-width: 0; small { color: $muted; font-size: 0.95rem; } }
+  &__title { display: block; font-size: 1.15rem; color: $ink; }
+  &__state { margin: 0.5rem 0 0; color: var(--cr-warn); }
+
+  &__text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0.4rem 0 0;
+    font-size: 1rem;
+    color: $muted;
+  }
+
+  &__networks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    color: $muted;
+
+    a { color: $light; }
+    .is-error { color: var(--cr-danger); }
+  }
+
+  &__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.85rem; small { flex: 1 1 12rem; } }
+}
+
+@media (max-width: 575px) {
+  .pv-history { padding: 1.25rem; }
+  .pv-post { flex-direction: column; &__media { width: 100%; } }
+}

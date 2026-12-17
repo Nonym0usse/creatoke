@@ -1,9 +1,24 @@
 import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { ProspectService } from 'src/app/core/services/api/prospect.service';
+import { ProspectService, SavedTemplate } from 'src/app/core/services/api/prospect.service';
 import { SongService } from 'src/app/core/services/api/song.service';
 import { CategoryService } from 'src/app/core/services/api/category.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
+
+/**
+ * Éditeur d'e-mail. Avec un contact : e-mail personnalisé à lui envoyer ;
+ * sans contact : création ou modification d'un modèle.
+ */
+interface EmailEditor {
+    prospect: any | null;
+    source: string;             // modèle choisi dans la liste (« saved:id », « sequence:clé » ou vide)
+    template: SavedTemplate | null; // modèle personnel d'origine, que l'on peut mettre à jour
+    naming: boolean;            // champ « nom du modèle » affiché
+    name: string;
+    subject: string;
+    body: string;
+    loaded: string;             // texte de départ, pour savoir s'il a été modifié
+}
 
 @Component({
     selector: 'app-prospects',
@@ -34,6 +49,11 @@ export class ProspectsComponent implements OnInit {
     templateLoading = false;
     placeholders = ['{prenom}', '{nom}', '{societe}', '{titre}', '{lien}'];
 
+    // Modèles personnels et éditeur d'e-mail
+    showSaved = false;
+    savedTemplates: SavedTemplate[] = [];
+    editor: EmailEditor | null = null;
+
     statusLabels: any = {
         draft: 'Brouillon',
         active: 'Séquence en cours',
@@ -59,6 +79,7 @@ export class ProspectsComponent implements OnInit {
 
     ngOnInit(): void {
         this.loadProspects();
+        this.loadSavedTemplates();
         this.songService.getAllSongs().then((music) => this.songs = music.data).catch((err) => console.error(err));
         this.getBackground();
         this.title.setTitle('Créatoke | Contacts');
@@ -84,15 +105,17 @@ export class ProspectsComponent implements OnInit {
             .catch((err) => console.error(err));
     }
 
-    openCreate() {
+    async openCreate() {
+        if (!(await this.canDropText())) return;
+        this.closePanels();
         this.editingId = null;
         this.form = this.emptyForm();
         this.showForm = true;
-        this.showTemplates = false;
     }
 
-    openEdit(prospect: any) {
-        this.showTemplates = false;
+    async openEdit(prospect: any) {
+        if (!(await this.canDropText())) return;
+        this.closePanels();
         this.editingId = prospect.id;
         this.form = {
             nom: prospect.nom ?? '',
@@ -190,12 +213,218 @@ export class ProspectsComponent implements OnInit {
             .catch(() => this.notify.error('Le contact n\'a pas pu être supprimé. Réessayez dans un instant.'));
     }
 
-    toggleTemplates() {
+    // Un seul panneau ouvert à la fois
+    private closePanels() {
+        this.showForm = false;
+        this.showTemplates = false;
+        this.showSaved = false;
+        this.editor = null;
+    }
+
+    // ---------------- E-mails personnalisés et modèles personnels ----------------
+
+    async loadSavedTemplates() {
+        try {
+            this.savedTemplates = (await this.prospectService.listSavedTemplates()).data;
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async toggleSaved() {
+        if (!(await this.canDropText())) return;
+        const open = !this.showSaved;
+        this.closePanels();
+        this.showSaved = open;
+        if (open) this.loadSavedTemplates();
+    }
+
+    private openEditor(values: Partial<EmailEditor>) {
+        this.closePanels();
+        this.editor = {
+            prospect: null, source: '', template: null, naming: false, name: '', subject: '', body: '', loaded: '', ...values
+        };
+        this.editor.loaded = this.editorText;
+        setTimeout(() => document.getElementById('pr-editor')?.scrollIntoView({ block: 'start' }));
+    }
+
+    async writeTo(prospect: any) {
+        if (!(await this.canDropText())) return;
+        this.openEditor({ prospect });
+        // Textes de la séquence proposés comme point de départ
+        if (!this.templates.length) {
+            this.prospectService.listTemplates().then(r => this.templates = r.data).catch((err) => console.error(err));
+        }
+    }
+
+    newTemplate() {
+        this.openEditor({ naming: true });
+    }
+
+    editSaved(template: SavedTemplate) {
+        this.openEditor({ naming: true, template, name: template.name, subject: template.subject, body: template.body });
+    }
+
+    async closeEditor() {
+        if (!(await this.canDropText())) return;
+        const backToList = !this.editor?.prospect;
+        this.closePanels();
+        this.showSaved = backToList;
+    }
+
+    private get editorText(): string {
+        return this.editor ? `${this.editor.subject}\n${this.editor.body}` : '';
+    }
+
+    /** Demande confirmation avant de perdre un texte modifié */
+    private async canDropText(): Promise<boolean> {
+        if (!this.editor || !this.editorText.trim() || this.editorText === this.editor.loaded) return true;
+        return this.notify.confirm({
+            title: 'Abandonner ce texte ?',
+            message: 'Vos modifications ne sont pas enregistrées.',
+            confirmLabel: 'Abandonner',
+            danger: true,
+        });
+    }
+
+    async chooseSource(source: string) {
+        const editor = this.editor;
+        if (!editor) return;
+        const previous = editor.source;
+        editor.source = source;
+        if (!(await this.canDropText())) {
+            editor.source = previous;
+            return;
+        }
+        const [kind, id] = [source.split(':')[0], source.slice(source.indexOf(':') + 1)];
+        const saved = kind === 'saved' ? this.savedTemplates.find(t => t.id === id) : undefined;
+        const template = saved ?? (kind === 'sequence' ? this.templates.find(t => t.key === id) : undefined);
+        editor.template = saved ?? null;
+        editor.name = saved?.name ?? '';
+        editor.naming = false;
+        editor.subject = template?.subject ?? '';
+        editor.body = template?.body ?? '';
+        editor.loaded = this.editorText;
+    }
+
+    /** Ajoute une variable à l'endroit du curseur */
+    insertPlaceholder(placeholder: string, area: HTMLTextAreaElement) {
+        if (!this.editor) return;
+        const { selectionStart: start, selectionEnd: end } = area;
+        this.editor.body = this.editor.body.slice(0, start) + placeholder + this.editor.body.slice(end);
+        setTimeout(() => {
+            area.focus();
+            area.setSelectionRange(start + placeholder.length, start + placeholder.length);
+        });
+    }
+
+    private valueOf(placeholder: string): string {
+        const p = this.editor?.prospect;
+        const values: Record<string, string> = {
+            '{prenom}': p?.prenom, '{nom}': p?.nom, '{societe}': p?.societe, '{titre}': p?.titre_chanson, '{lien}': p?.lien_musique
+        };
+        return values[placeholder] ?? '';
+    }
+
+    /** Texte tel que le contact le recevra */
+    preview(text: string): string {
+        return this.placeholders.reduce((result, p) => result.split(p).join(this.valueOf(p)), text);
+    }
+
+    /** Variables utilisées alors que la fiche du contact ne les renseigne pas */
+    get emptyPlaceholders(): string[] {
+        return this.placeholders.filter(p => this.editorText.includes(p) && !this.valueOf(p).trim());
+    }
+
+    private checkEditor(): boolean {
+        if (this.editor?.subject.trim() && this.editor.body.trim()) return true;
+        this.notify.warning('Le sujet et le texte de l\'e-mail doivent être remplis.');
+        return false;
+    }
+
+    async sendCustomEmail() {
+        const editor = this.editor;
+        if (!editor?.prospect || this.loading || !this.checkEditor()) return;
+        const { prospect } = editor;
+        const missing = this.emptyPlaceholders;
+        const ok = await this.notify.confirm({
+            title: `Envoyer cet e-mail à ${prospect.prenom} ${prospect.nom} ?`,
+            message: `Il partira tout de suite à ${prospect.email}.`
+                + (missing.length ? `\nAttention, sa fiche ne renseigne pas : ${missing.join(', ')}. Ces mots seront vides.` : ''),
+            confirmLabel: 'Envoyer',
+        });
+        if (!ok) return;
+        this.loading = true;
+        try {
+            await this.prospectService.sendEmail(prospect.id, { subject: editor.subject.trim(), body: editor.body.trim() });
+            this.notify.success(`L'e-mail est parti à ${prospect.email}.`);
+            this.closePanels();
+        } catch {
+            this.notify.error('L\'e-mail n\'a pas pu être envoyé. Votre texte est toujours là : réessayez dans un instant.');
+        } finally {
+            this.loading = false;
+            this.loadProspects();
+        }
+    }
+
+    /** Enregistre le texte comme modèle : met à jour celui d'origine, ou en crée un nouveau */
+    async saveAsTemplate(update: boolean) {
+        const editor = this.editor;
+        if (!editor || this.templateLoading || !this.checkEditor()) return;
+        const name = editor.name.trim();
+        if (!name) {
+            this.notify.warning('Donnez un nom au modèle pour le retrouver.');
+            return;
+        }
+        const data = { name, subject: editor.subject.trim(), body: editor.body.trim() };
+        this.templateLoading = true;
+        try {
+            const saved = (update && editor.template
+                ? await this.prospectService.updateSavedTemplate(editor.template.id, data)
+                : await this.prospectService.createSavedTemplate(data)).data;
+            await this.loadSavedTemplates();
+            this.notify.success(`Le modèle « ${saved.name} » est enregistré.`);
+            if (!editor.prospect) {
+                this.closePanels();
+                this.showSaved = true;
+                return;
+            }
+            // E-mail en cours : on reste dessus, rattaché au modèle enregistré
+            editor.template = saved;
+            editor.source = `saved:${saved.id}`;
+            editor.naming = false;
+            editor.loaded = this.editorText;
+        } catch {
+            this.notify.error('Le modèle n\'a pas pu être enregistré. Réessayez dans un instant.');
+        } finally {
+            this.templateLoading = false;
+        }
+    }
+
+    async deleteSaved(template: SavedTemplate) {
+        const ok = await this.notify.confirm({
+            title: `Supprimer le modèle « ${template.name} » ?`,
+            message: 'Les e-mails déjà envoyés ne changent pas. Cette action est définitive.',
+            confirmLabel: 'Supprimer',
+            danger: true,
+        });
+        if (!ok) return;
+        try {
+            await this.prospectService.deleteSavedTemplate(template.id);
+            this.notify.success('Le modèle a été supprimé.');
+        } catch {
+            this.notify.error('Le modèle n\'a pas pu être supprimé. Réessayez dans un instant.');
+        }
+        this.loadSavedTemplates();
+    }
+
+    async toggleTemplates() {
         if (this.showTemplates) {
             this.showTemplates = false;
             return;
         }
-        this.showForm = false;
+        if (!(await this.canDropText())) return;
+        this.closePanels();
         this.templateLoading = true;
         this.prospectService.listTemplates()
             .then(r => {

@@ -19,8 +19,10 @@
                     <div class="pr-head-actions">
                         <button class="btn btn-custom" (click)="openCreate()"><i class="ri-user-add-line"></i> Ajouter
                             un contact</button>
+                        <button class="btn btn-outline-secondary" (click)="toggleSaved()">
+                            <i class="ri-file-list-3-line"></i> Mes modèles</button>
                         <button class="btn btn-outline-secondary" [disabled]="templateLoading" (click)="toggleTemplates()">
-                            <i class="ri-mail-settings-line"></i> Modifier les e-mails</button>
+                            <i class="ri-mail-settings-line"></i> Modifier les e-mails automatiques</button>
                     </div>
                 </header>
             </div>
@@ -74,10 +76,106 @@
                 </div>
             </div>
 
+            <!-- Modèles personnels -->
+            <div class="card mb-4" *ngIf="showSaved">
+                <div class="card-body">
+                    <h5>Mes modèles d'e-mails</h5>
+                    <p class="text-muted small mb-3">Des textes prêts à l'emploi pour vos e-mails personnalisés. Pour en
+                        utiliser un, cliquez sur « Écrire » sur la ligne d'un contact.</p>
+                    <p *ngIf="!savedTemplates.length">Aucun modèle pour le moment.</p>
+                    <ul class="pr-saved" *ngIf="savedTemplates.length">
+                        <li *ngFor="let template of savedTemplates">
+                            <div><strong>{{ template.name }}</strong><small>{{ template.subject }}</small></div>
+                            <button class="btn btn-sm btn-light-primary" (click)="editSaved(template)">Modifier</button>
+                            <button class="btn btn-sm btn-light-danger" (click)="deleteSaved(template)">Supprimer</button>
+                        </li>
+                    </ul>
+                    <button class="btn btn-custom me-2" (click)="newTemplate()"><i class="ri-add-line"></i> Nouveau
+                        modèle</button>
+                    <button class="btn btn-outline-secondary" (click)="showSaved = false">Fermer</button>
+                </div>
+            </div>
+
+            <!-- E-mail personnalisé à un contact, ou modèle -->
+            <div class="card mb-4" id="pr-editor" *ngIf="editor">
+                <div class="card-body">
+                    <ng-container *ngIf="editor.prospect; else templateHead">
+                        <h5>Écrire à {{ editor.prospect.prenom }} {{ editor.prospect.nom }}</h5>
+                        <p class="text-muted small mb-3">L'e-mail part à {{ editor.prospect.email }}. Il ne change rien aux
+                            relances automatiques de ce contact.</p>
+                        <div class="mb-3">
+                            <label class="form-label" for="pr-source">Partir d'un modèle</label>
+                            <select id="pr-source" class="form-select" [ngModel]="editor.source"
+                                (ngModelChange)="chooseSource($event)" name="editorSource">
+                                <option value="">— Message vide —</option>
+                                <optgroup label="Mes modèles" *ngIf="savedTemplates.length">
+                                    <option *ngFor="let t of savedTemplates" [value]="'saved:' + t.id">{{ t.name }}</option>
+                                </optgroup>
+                                <optgroup label="E-mails automatiques" *ngIf="templates.length">
+                                    <option *ngFor="let t of templates" [value]="'sequence:' + t.key">{{ t.label }}</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </ng-container>
+                    <ng-template #templateHead>
+                        <h5>{{ editor.template ? 'Modifier le modèle' : 'Nouveau modèle' }}</h5>
+                    </ng-template>
+
+                    <div class="mb-3" *ngIf="editor.naming">
+                        <label class="form-label" for="pr-name">Nom du modèle</label>
+                        <input id="pr-name" type="text" class="form-control" maxlength="120"
+                            placeholder="Ex. Prise de contact label" [(ngModel)]="editor.name" name="editorName">
+                        <small class="text-muted">Pour vous seulement, jamais envoyé.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="pr-subject">Sujet</label>
+                        <input id="pr-subject" type="text" class="form-control" [(ngModel)]="editor.subject"
+                            name="editorSubject">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="pr-body">Texte</label>
+                        <div class="pr-chips">
+                            <span>Ajouter :</span>
+                            <button type="button" *ngFor="let p of placeholders" (click)="insertPlaceholder(p, area)">{{ p }}</button>
+                        </div>
+                        <textarea id="pr-body" #area class="form-control" rows="10" [(ngModel)]="editor.body"
+                            name="editorBody"></textarea>
+                        <small class="text-muted">Les mots entre accolades sont remplacés à l'envoi par les informations du
+                            contact. Le logo et le pied de page Créatoké sont ajoutés automatiquement.</small>
+                    </div>
+
+                    <div class="pr-preview" *ngIf="editor.prospect && (editor.subject || editor.body)">
+                        <span class="pr-preview__label">Ce que le contact recevra</span>
+                        <strong>{{ preview(editor.subject) }}</strong>
+                        <p>{{ preview(editor.body) }}</p>
+                        <span class="pr-preview__warn" *ngIf="emptyPlaceholders.length"><i class="ri-error-warning-line"></i>
+                            Non renseigné sur sa fiche, donc vide : {{ emptyPlaceholders.join(', ') }}</span>
+                    </div>
+
+                    <div class="pr-editor-actions">
+                        <ng-container *ngIf="editor.prospect">
+                            <button class="btn btn-custom" [disabled]="loading" (click)="sendCustomEmail()">
+                                <i class="ri-send-plane-fill"></i> {{ loading ? 'Envoi…' : 'Envoyer' }}</button>
+                            <button class="btn btn-outline-secondary" *ngIf="!editor.naming"
+                                (click)="editor.naming = true; editor.name = ''"><i class="ri-save-line"></i> Enregistrer
+                                comme nouveau modèle</button>
+                            <button class="btn btn-outline-secondary" *ngIf="editor.naming" [disabled]="templateLoading"
+                                (click)="saveAsTemplate(false)"><i class="ri-save-line"></i> Enregistrer le modèle</button>
+                            <button class="btn btn-outline-secondary" *ngIf="editor.template && !editor.naming"
+                                [disabled]="templateLoading" (click)="saveAsTemplate(true)">Mettre à jour « {{
+                                editor.template.name }} »</button>
+                        </ng-container>
+                        <button class="btn btn-custom" *ngIf="!editor.prospect" [disabled]="templateLoading"
+                            (click)="saveAsTemplate(true)">Enregistrer le modèle</button>
+                        <button class="btn btn-outline-secondary" (click)="closeEditor()">Annuler</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Édition des emails de la séquence -->
             <div class="card mb-4" *ngIf="showTemplates">
                 <div class="card-body">
-                    <h5>E-mails de la séquence</h5>
+                    <h5>E-mails automatiques</h5>
                     <p class="text-muted small mb-2">
                         Ces 4 e-mails sont envoyés à tous les contacts : la présentation (J0), puis les relances à J+10,
                         J+30 et J+60. Personnalisez le sujet et le texte de chacun ; un e-mail modifié est marqué
@@ -201,6 +299,8 @@
                                         (click)="sendPresentation(prospect)">Envoyer présentation</button>
                                 <button class="btn btn-sm btn-light-primary me-1" *ngIf="prospect.sequenceStatus === 'active'"
                                         (click)="markReplied(prospect)">A répondu</button>
+                                <button class="btn btn-sm btn-light-primary me-1" title="Écrire un e-mail personnalisé"
+                                        (click)="writeTo(prospect)">Écrire</button>
                                 <button class="btn btn-sm btn-light-primary me-1" (click)="openEdit(prospect)">Modifier</button>
                                 <button class="btn btn-sm btn-light-primary me-1" (click)="toggleHistory(prospect)">Historique</button>
                                 <button class="btn btn-sm btn-light-danger" (click)="delete(prospect)">Supprimer</button>
@@ -234,7 +334,7 @@
             <p class="text-muted small">
                 <i class="ri-information-line"></i> « Historique » montre les e-mails déjà envoyés à un contact.
                 « Supprimer » efface le contact et arrête ses relances. Un contact déjà présenté ne peut pas recevoir
-                une deuxième fois la présentation.
+                une deuxième fois la présentation, mais vous pouvez lui envoyer un e-mail personnalisé avec « Écrire ».
             </p>
         </div>
     </div>
