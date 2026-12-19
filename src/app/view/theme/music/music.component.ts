@@ -1,16 +1,14 @@
 // music.component.ts
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { Title } from '@angular/platform-browser';
-import { Subject } from 'rxjs';
-import { distinctUntilChanged, map, takeUntil } from 'rxjs/operators';
-import { SongService } from '../../../core/services/api/song.service';
-import { CategoryService } from '../../../core/services/api/category.service';
-import type { Song } from 'src/app/core/models/song.model';
-import { SectionService, type Section } from '../../../core/services/api/section.service';
-import { SeoService } from '../../../core/services/global/seo.service';
-import { PlayerService } from '../../../core/services/design/player.service';
-import { unwrap } from '../../../core/utils/check-response';
+import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
+import { Title } from "@angular/platform-browser";
+import { Subject } from "rxjs";
+import { distinctUntilChanged, map, takeUntil } from "rxjs/operators";
+import { SongService } from "../../../core/services/api/song.service";
+import { CategoryService } from "../../../core/services/api/category.service";
+import type { Song } from "src/app/core/models/song.model";
+import { SectionService, type Section } from "../../../core/services/api/section.service";
+import { SeoService } from "../../../core/services/global/seo.service";
 
 interface CategoryInfo {
   label: string;
@@ -18,39 +16,31 @@ interface CategoryInfo {
   description: string;
 }
 
-const DEFAULT_CATEGORY: CategoryInfo = {
-  label: 'Musiques',
-  icon: 'ri-music-2-line',
-  description: '',
-};
+const DEFAULT_CATEGORY: CategoryInfo = { label: "Musiques", icon: "ri-music-2-line", description: "" };
 
 @Component({
-  selector: 'app-music',
-  templateUrl: './music.component.html',
-  styleUrls: ['./music.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  selector: "app-music",
+  templateUrl: "./music.component.html",
+  styleUrls: ["./music.component.scss"],
 })
 export class MusicComponent implements OnInit, OnDestroy {
   songs: Song[] = [];
-  // Coups de cœur proposés quand la catégorie est vide
-  suggestions: Song[] = [];
-  title = '';
+  title = "";
   picturebackground: string | null = null;
 
-  // Catégorie affichée (en-tête) et autres catégories (tuiles en bas de page)
+  // Catégorie affichée (en-tête) et autres catégories (pastilles en bas de page)
   category: CategoryInfo = DEFAULT_CATEGORY;
-  categoryKey = '';
-  // Autres rubriques (tuiles en bas de page), lues dans l'API (SectionService).
+  categoryKey = "";
+  // Autres rubriques (pastilles en bas de page), lues dans l'API (SectionService).
   otherCategories: (CategoryInfo & { key: string })[] = [];
   private sections: Section[] = [];
 
   // Filtre par titre / interprète (affiché au-delà de FILTER_THRESHOLD titres)
-  filter = '';
+  filter = "";
   readonly FILTER_THRESHOLD = 6;
 
   loading = false;
-  error = false;
+  error: string | null = null;
 
   private destroy$ = new Subject<void>();
 
@@ -60,8 +50,7 @@ export class MusicComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private docTitle: Title,
     private sectionService: SectionService,
-    private seo: SeoService,
-    private playerService: PlayerService
+    private seo: SeoService
   ) {}
 
   ngOnInit(): void {
@@ -80,7 +69,7 @@ export class MusicComponent implements OnInit, OnDestroy {
     // category -> fetch songs
     this.route.paramMap
       .pipe(
-        map((pm) => (pm.get('category') ?? '').trim()),
+        map((pm) => (pm.get("category") ?? "").trim()),
         distinctUntilChanged(),
         takeUntil(this.destroy$)
       )
@@ -97,71 +86,64 @@ export class MusicComponent implements OnInit, OnDestroy {
   get filteredSongs(): Song[] {
     const q = this.normalize(this.filter);
     if (!q) return this.songs;
-    return this.songs.filter((s) =>
-      this.normalize(`${s.title ?? ''} ${s.artist ?? ''}`).includes(q)
-    );
+    return this.songs.filter((s) => this.normalize(`${s.title ?? ""} ${s.artist ?? ""}`).includes(q));
   }
 
   // En-tête, titre de l'onglet et pastilles d'après la rubrique affichée.
   private applySection() {
     const section = this.sections.find((s) => s.slug === this.categoryKey);
-    this.category = section
-      ? { label: section.label, icon: section.icon, description: section.description }
-      : DEFAULT_CATEGORY;
+    this.category = section ? { label: section.label, icon: section.icon, description: section.description } : DEFAULT_CATEGORY;
     this.title = this.category.label;
     this.docTitle.setTitle(`${this.category.label} | Creatoke`);
     const about = this.category.description;
-    this.seo.setDescription(
-      about &&
-        `${this.category.label} sur Créatoké : ${about.charAt(0).toLowerCase()}${about.slice(1)}`
-    );
+    this.seo.setDescription(about && `${this.category.label} sur Créatoké : ${about.charAt(0).toLowerCase()}${about.slice(1)}`);
     this.otherCategories = this.sections
       .filter((s) => s.slug !== this.categoryKey)
       .map((s) => ({ key: s.slug, label: s.label, icon: s.icon, description: s.description }));
   }
 
   private normalize(text: string): string {
-    return (text ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
+    return (text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
-  async loadCategory(category: string) {
+  private loadCategory(category: string) {
     this.loading = true;
-    this.error = false;
+    this.error = null;
     this.songs = [];
-    this.suggestions = [];
-    this.filter = '';
+    this.filter = "";
     this.categoryKey = category;
     this.applySection();
 
-    let songs: Song[] = [];
-    let suggestions: Song[] = [];
-    let error = false;
-    try {
-      songs = (await unwrap(this.songService.getSongByCategory({ category }))).data ?? [];
-    } catch (err) {
-      console.error('getSongByCategory error:', err);
-      error = true;
-    }
-    if (!songs.length && !error) {
-      try {
-        suggestions = (await unwrap(this.songService.highlightedSongs())).data ?? [];
-      } catch (err) {
-        console.error('highlightedSongs error:', err); // simple bonus : la page s'affiche sans
-      }
-    }
-    // Une autre catégorie a été ouverte entre-temps : cette réponse ne compte plus
-    if (category !== this.categoryKey) return;
-    this.songs = songs;
-    this.suggestions = suggestions.slice(0, 4);
-    this.error = error;
-    this.loading = false;
+    // ✅ payload: adapte si ton API attend autre chose
+    this.songService
+      .getSongByCategory({ category })
+      .then((res) => {
+        this.songs = res?.data ?? [];
+        this.loading = false;
+      })
+      .catch((err) => {
+        console.error("getSongByCategory error:", err);
+        this.error = "Impossible de charger les chansons.";
+        this.loading = false;
+        this.songs = [];
+      });
   }
 
-  play(event: any, song: Song): void {
-    this.playerService.songPlayPause(event, { ...song, url: song.url || song.creatoke });
+  // ------- URL helpers -------
+  private slugify(str: string) {
+    return (str ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
   }
+
+  songLink(song: any) {
+    const cat = this.slugify(song?.category);
+    const slug = this.slugify(song?.title || song?.artist || "song");
+    return ["/song", cat, `${slug}--${song?.id}`];
+  }
+
 }

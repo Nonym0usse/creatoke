@@ -1,131 +1,122 @@
-<!-- Lecteur audio [[ scss/framework/_player.scss ]]
-     Les classes « amplitude-… » sont lues par la bibliothèque audio : ne pas les renommer. -->
+
+<!-- Start:: player [[ Find at scss/framework/player.scss ]] -->
 <div class="container">
-  <div class="player-container">
-    <!-- Chanson en cours : ouvre sa fiche -->
-    <a class="player-song" [routerLink]="song?.slug ? ['/song', song.category, song.slug] : null">
-      @if (song?.image) {
-        <img [src]="song.image" alt="" />
-      }
-      <span>
-        <strong>{{ song?.title }}</strong>
-        <small>{{ song?.artist }}</small>
-      </span>
-    </a>
-
-    <div class="player-control">
-      <div class="player-buttons">
-        <button
-          type="button"
-          class="amplitude-shuffle amplitude-shuffle-off btn btn-icon player-option"
-          aria-label="Lecture aléatoire"
-          title="Lecture aléatoire"
-          [disabled]="(playlist?.length ?? 0) < 2"
-        >
-          <i class="ri-shuffle-line"></i>
-        </button>
-        <button
-          type="button"
-          class="amplitude-prev btn btn-icon player-previous"
-          aria-label="Chanson précédente"
-          title="Chanson précédente"
-          [disabled]="(playlist?.length ?? 0) < 2"
-        >
-          <i class="ri-skip-back-fill"></i>
-        </button>
-        <button
-          type="button"
-          class="amplitude-play-pause btn btn-icon player-play"
-          (click)="playPause()"
-          aria-label="Lecture ou pause"
-        >
-          <i class="ri-play-fill icon-play"></i>
-          <i class="ri-pause-fill icon-pause"></i>
-        </button>
-        <button
-          type="button"
-          class="player-next btn btn-icon"
-          (click)="next()"
-          aria-label="Chanson suivante"
-          title="Chanson suivante"
-          [disabled]="(playlist?.length ?? 0) < 2"
-        >
-          <i class="ri-skip-forward-fill"></i>
-        </button>
-        <button
-          type="button"
-          class="amplitude-repeat btn btn-icon player-option"
-          aria-label="Répéter la liste"
-          title="Répéter la liste"
-          [disabled]="(playlist?.length ?? 0) < 2"
-        >
-          <i class="ri-repeat-2-line"></i>
-        </button>
-      </div>
-
-      <div class="player-timeline">
-        <span class="player-time">
-          <span class="amplitude-current-minutes"></span>:<span
-            class="amplitude-current-seconds"
-          ></span>
-        </span>
+    <div class="player-container">
         <div class="player-progress">
-          <progress class="amplitude-song-played-progress" value="0" aria-hidden="true"></progress>
-          <input
-            type="range"
-            class="amplitude-song-slider"
-            value="0"
-            step="0.1"
-            aria-label="Avancement de la chanson"
-          />
+            <progress class="amplitude-buffered-progress player-progress__bar" value="0"></progress>
+            <progress class="amplitude-song-played-progress player-progress__bar"></progress>
+            <input type="range" class="amplitude-song-slider player-progress__slider" aria-label="Progress slider">
         </div>
-        <span class="player-time">
-          <span class="amplitude-duration-minutes"></span>:<span
-            class="amplitude-duration-seconds"
-          ></span>
-        </span>
-      </div>
-    </div>
 
-    <div class="player-info">
-      <div class="player-volume">
-        <button
-          type="button"
-          class="btn btn-icon"
-          (click)="toggleMute()"
-          [attr.aria-label]="volumeLevel ? 'Couper le son' : 'Remettre le son'"
-          [title]="volumeLevel ? 'Couper le son' : 'Remettre le son'"
-        >
-          <i
-            [class]="
-              !volumeLevel
-                ? 'ri-volume-mute-line'
-                : volumeLevel < 60
-                  ? 'ri-volume-down-line'
-                  : 'ri-volume-up-line'
-            "
-          ></i>
-        </button>
-        <input
-          #volume
-          type="range"
-          class="amplitude-volume-slider"
-          value="50"
-          min="0"
-          max="100"
-          (input)="onVolumeChange()"
-          aria-label="Volume"
-        />
-      </div>
-      <button
-        type="button"
-        class="btn btn-icon"
-        (click)="closePlayer()"
-        aria-label="Fermer le lecteur"
-        title="Fermer le lecteur"
-      >
-        <i class="ri-close-line"></i>
-      </button>
+        <!-- Start:: cover [[ Find at scss/components/cover.scss ]] -->
+        <div class="cover d-flex align-items-center">
+            <div class="cover__image" style="height: auto !important;">
+                <img data-amplitude-song-info="cover_art_url" style="height: auto !important;" src="{{song?.image}}" alt="">
+            </div>
+          <div class="cover__content ps-3 d-none d-sm-block">
+            <a class="cover__title text-truncate" data-amplitude-song-info="title"></a>
+            <p class="cover__subtitle text-truncate">
+              <ng-container>
+                <a>{{song?.artist}}</a>
+              </ng-container>
+            </p>
+          </div>
+        </div>
+
+
+        <!-- End:: cover -->
+
+        <div class="player-control">
+            <button type="button" class="amplitude-repeat btn btn-icon me-4 d-none d-md-inline-flex"
+            aria-label="Repeat" [disabled]="playlist?.length < 2">
+                <i class="ri-repeat-2-fill fs-5"></i>
+            </button>
+            <button type="button" class="amplitude-prev btn btn-icon" aria-label="Backward" [disabled]="playlist?.length < 2">
+                <i class="ri-skip-back-mini-fill"></i>
+            </button>
+            <button type="button" class="amplitude-play-pause btn btn-icon btn-default rounded-pill" (click)="playPause()" aria-label="Play pause">
+                <i class="ri-play-fill icon-play"></i>
+                <i class="ri-pause-fill icon-pause"></i>
+            </button>
+            <button type="button" class="amplitude-next btn btn-icon" aria-label="Forward" [disabled]="playlist?.length < 2">
+                <i class="ri-skip-forward-mini-fill"></i>
+            </button>
+            <button type="button" class="amplitude-shuffle amplitude-shuffle-off btn btn-icon ms-4 d-none d-md-inline-flex"
+            aria-label="Shuffle" [disabled]="playlist?.length < 2">
+                <i class="ri-shuffle-fill fs-5"></i>
+            </button>
+        </div>
+
+        <div class="player-info">
+            <div class="me-4 d-none d-xl-block">
+                <span class="amplitude-current-minutes"></span>:<span class="amplitude-current-seconds"></span> /
+                <span class="amplitude-duration-minutes"></span>:<span class="amplitude-duration-seconds"></span>
+            </div>
+            <div class="player-volume dropdown d-none d-md-inline-flex" #volume>
+                <button class="btn btn-icon" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Volume" aria-expanded="false">
+                    <i class="ri-volume-mute-fill fs-5 d-none"></i>
+                    <i class="ri-volume-down-fill fs-5"></i>
+                    <i class="ri-volume-up-fill fs-5 d-none"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <input type="range" class="amplitude-volume-slider" value="50" min="0" max="100" (input)="onVolumeChange($event)" aria-label="Volume slider">
+                </div>
+            </div>
+
+
+            <button type="button" class="btn btn-icon player-close ms-2" (click)="closePlayer()"
+                aria-label="Fermer le lecteur" title="Fermer le lecteur">
+                <i class="ri-close-line fs-5"></i>
+            </button>
+
+            <!-- Start:: playlist [[ Find at scss/framework/playlist.scss ]] -->
+            
+            <!-- End:: playlist -->
+        </div>
     </div>
-  </div>
 </div>
+<!-- End:: player -->
+
+
+<ng-template let-item="item" #songView>
+    <div class="list__item">
+        <div class="list__cover">
+            <img [src]="item?.image" [alt]="item?.title">
+            <a href="javascript:void(0);" class="btn btn-play btn-sm btn-default btn-icon rounded-pill"
+            (click)="play($event, item?.id)" [attr.data-play-id]="item?.id">
+                <i class="ri-play-fill icon-play"></i>
+                <i class="ri-pause-fill icon-pause"></i>
+            </a>
+        </div>
+        <div class="list__content">
+            <a [routerLink]="'/app/chansons/' + item?.id" class="list__title text-truncate">{{item?.title}}</a>
+            <p class="list__subtitle text-truncate" *ngIf="item?.artists">
+                <ng-container *ngFor="let artist of item?.artists; last as isLast">
+                    <a [routerLink]="'/app/artist/' + artist?.id + '/details'">{{artist?.name}}</a>{{!isLast ? ', ' : ''}}
+                </ng-container>
+            </p>
+        </div>
+        <ul class="list__option">
+            <li class="list__icon-hover">
+                <a href="javascript:void(0);" role="button" class="d-inline-flex" (click)="removeSong(item?.id)">
+                    <i class="ri-close-line fs-6"></i>
+                </a>
+            </li>
+            <li>
+                <a href="javascript:void(0);" role="button" class="d-inline-flex"  data-favorite-id>
+                    <i class="ri-heart-line heart-empty"></i>
+                    <i class="ri-heart-fill heart-fill"></i>
+                </a>
+            </li>
+        </ul>
+    </div>
+</ng-template>
+
+
+<!-- Empty playlist view -->
+<ng-template #noSongView>
+    <div class="col-sm-8 col-10 mx-auto mt-5 text-center">
+        <i class="ri-music-2-line mb-3"></i>
+        <p>No songs, album or playlist are added on lineup.</p>
+    </div>
+</ng-template>

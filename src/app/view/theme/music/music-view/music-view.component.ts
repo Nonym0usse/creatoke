@@ -1,21 +1,14 @@
-import {
-  Component,
-  NgZone,
-  OnInit,
-  OnDestroy,
-  OnChanges,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { SongService } from '../../../../core/services/api/song.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { PlayerService } from '../../../../core/services/design/player.service';
-import { Subject, Subscription } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
-import { LicenceService } from '../../../../core/services/api/licence.service';
-import { ICreateOrderRequest } from 'ngx-paypal';
-import { PaypalService } from '../../../../core/services/api/paypal.service';
+import { Component, NgZone, OnInit, OnDestroy, OnChanges } from '@angular/core';
+import { SongService } from "../../../../core/services/api/song.service";
+import { ActivatedRoute, Router } from "@angular/router";
+import { PlayerService } from "../../../../core/services/design/player.service";
+import { Subject, Subscription } from "rxjs";
+import { takeUntil } from "rxjs/operators";
+import { LicenceService } from "../../../../core/services/api/licence.service";
+import { ICreateOrderRequest } from "ngx-paypal";
+import { PaypalService } from "../../../../core/services/api/paypal.service";
 import { DomSanitizer, SafeResourceUrl, SafeUrl, Title } from '@angular/platform-browser';
-import { CategoryService } from '../../../../core/services/api/category.service';
+import { CategoryService } from "../../../../core/services/api/category.service";
 import { Song } from 'src/app/core/models/song.model';
 import { SectionService } from 'src/app/core/services/api/section.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
@@ -24,9 +17,6 @@ import { AuthenticationService } from 'src/app/core/services/global/authenticati
 
 // Lien partagé (?promote=1) : la prise de rendez-vous s'ouvre après 15 secondes d'écoute
 const CALENDLY_AFTER_SECONDS = 15;
-
-// Au-delà, on explique à l'acheteur pourquoi les boutons PayPal peuvent manquer
-const PAYPAL_SLOW_MS = 10_000;
 
 declare global {
   interface Window {
@@ -37,11 +27,11 @@ declare global {
 @Component({
   selector: 'app-music-view',
   templateUrl: './music-view.component.html',
-  styleUrls: ['./music-view.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  styleUrls: ['./music-view.component.scss']
 })
+
 export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
+
   // Holds song data
   song: Song = {} as Song;
   licences: any = [];
@@ -50,7 +40,9 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   // Holds song data
   songs: any = [];
   showLyrics: boolean = false;
-  categoryName: string = '';
+  isPlaying: boolean = false;
+  audioElement: any;
+  categoryName: string = "";
   trustedDashboardUrl: SafeUrl | undefined;
   // Holds router subscription
   routerSubscription: Subscription | undefined;
@@ -59,10 +51,6 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   isModalOpen = false;
   // Récapitulatif affiché dans la fenêtre de paiement
   checkout: { licence: string; version: string; format: string; price: string } | null = null;
-  // Boutons PayPal : affichés, ou toujours absents après quelques secondes
-  paypalReady = false;
-  paypalSlow = false;
-  private paypalTimer: ReturnType<typeof setTimeout> | undefined;
   copied = false;
   pageLoading = true;
   loadError = false;
@@ -72,6 +60,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   categoryLabel = '';
   // Offres affichées : la chanson ou sa version créatoké.
   purchaseTab: 'song' | 'creatoke' = 'song';
+
 
   private destroy$ = new Subject<void>();
   private promoTriggeredForUrl = new Set<string>();
@@ -94,7 +83,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     private seo: SeoService,
     private authenticationService: AuthenticationService,
     private zone: NgZone
-  ) {}
+  ) {
+  }
 
   // Paiement encaissé mais lien de téléchargement absent : le message reste affiché.
   private notifyPaidButNoDownload(): void {
@@ -106,15 +96,10 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   ngOnInit(): void {
     // Rubriques relues dans l'API : libellés mis à jour dès qu'elles arrivent.
-    this.sectionService.sections$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.applySection());
-    this.authenticationService
-      .isAuthenticated()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((isAuth) => (this.isAdmin = isAuth));
-    this.routerSubscription = this.activatedRoute.paramMap.subscribe((pm) => {
-      const slug = pm.get('slug') || '';
+    this.sectionService.sections$.pipe(takeUntil(this.destroy$)).subscribe(() => this.applySection());
+    this.authenticationService.isAuthenticated().pipe(takeUntil(this.destroy$)).subscribe(isAuth => this.isAdmin = isAuth);
+    this.routerSubscription = this.activatedRoute.paramMap.subscribe(pm => {
+      const slug = pm.get("slug") || "";
       this.getSongs(slug);
     });
     // 1er chargement
@@ -122,15 +107,12 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.getBackground();
   }
 
-  /** Dans le lecteur, le créatoké est un titre distinct de la chanson */
-  get creatokeId(): string {
-    return `${this.song?.id}-creatoke`;
-  }
 
-  /** La chanson de la fiche, ou son créatoké, est en cours d'écoute */
+  /** La chanson de la fiche est en cours d'écoute (lecteur du site ou version créatoké) */
   private get isListening(): boolean {
-    const id = this.playerService.activeSong?.id;
-    return this.playerService.isPlaying && (id === this.song?.id || id === this.creatokeId);
+    const inPlayer = this.playerService.isPlaying && this.playerService.activeSong?.id === this.song?.id;
+    const creatoke = this.audioElement && !this.audioElement.paused && !this.audioElement.ended;
+    return Boolean(inPlayer || creatoke);
   }
 
   private stopListenTimer() {
@@ -141,7 +123,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   // Compte les secondes réellement écoutées (les pauses ne comptent pas), puis ouvre Calendly
   private openCalendlyAfterListening(title?: string) {
     this.stopListenTimer();
-    if (this.activatedRoute.snapshot.queryParamMap.get('promote') !== '1') return;
+    if (this.activatedRoute.snapshot.queryParamMap.get("promote") !== "1") return;
     let seconds = 0;
     this.zone.runOutsideAngular(() => {
       this.listenTimer = setInterval(() => {
@@ -153,19 +135,19 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private checkPromoteAndOpenCalendly(title?: string) {
-    const promote = this.activatedRoute.snapshot.queryParamMap.get('promote') === '1';
+    const promote = this.activatedRoute.snapshot.queryParamMap.get("promote") === "1";
     if (!promote) return;
 
-    const songTitle = (title ?? this.song?.title ?? '').trim();
+    const songTitle = (title ?? this.song?.title ?? "").trim();
     if (!songTitle) return;
 
-    const pathOnly = this.router.url.split('?')[0];
+    const pathOnly = this.router.url.split("?")[0];
     const key = `${pathOnly}::promote`;
     if (this.promoTriggeredForUrl.has(key)) return;
     this.promoTriggeredForUrl.add(key);
 
     setTimeout(() => {
-      const base = 'https://calendly.com/contact-creatoke/creatoke';
+      const base = "https://calendly.com/contact-creatoke/creatoke";
       const url =
         `${base}` +
         `?a1=${encodeURIComponent(songTitle)}` +
@@ -176,16 +158,14 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       this.router.navigate([], {
         relativeTo: this.activatedRoute,
         queryParams: { promote: null },
-        queryParamsHandling: 'merge',
+        queryParamsHandling: "merge",
         replaceUrl: true,
       });
     }, 0);
   }
 
   async getBackground() {
-    this.categoryService.getBackgroundImg().then((r) => {
-      this.picturebackground = r.data[0]?.picture;
-    });
+    this.categoryService.getBackgroundImg().then(r => { this.picturebackground = r.data[0]?.picture });
   }
 
   sanitizeHtml(song) {
@@ -207,58 +187,18 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Offres (hors licence pro) de l'onglet actif. `free` = fichier téléchargé quand le prix vaut 0.
-  get plans(): {
-    key: string;
-    title: string;
-    format: string;
-    price: unknown;
-    feature: string;
-    free: unknown;
-  }[] {
+  get plans(): { key: string; title: string; format: string; price: unknown; feature: string; free: unknown }[] {
     const s = this.song;
-    const all =
-      this.purchaseTab === 'creatoke'
-        ? [
-            {
-              key: 'price_base_creatoke',
-              title: 'Licence de base créatoké',
-              format: 'MP3',
-              price: s?.price_base_creatoke,
-              feature: 'basic',
-              free: s?.creatoke_mp3,
-              on: s?.isLicenceBaseCreatoke,
-            },
-            {
-              key: 'price_premium_creatoke',
-              title: 'Licence premium créatoké',
-              format: 'WAV',
-              price: s?.price_premium_creatoke,
-              feature: 'base_plus',
-              free: s?.creatoke_wav,
-              on: s?.isPremiumCreatoke,
-            },
-          ]
-        : [
-            {
-              key: 'price_base',
-              title: 'Licence de base',
-              format: 'MP3',
-              price: s?.price_base,
-              feature: 'basic',
-              free: s?.chanson_mp3,
-              on: s?.isLicenceBase,
-            },
-            {
-              key: 'price_premium',
-              title: 'Licence premium',
-              format: 'WAV',
-              price: s?.price_premium,
-              feature: 'base_plus',
-              free: s?.chanson_wav,
-              on: s?.isPremium,
-            },
-          ];
-    return all.filter((p) => p.on === 'oui');
+    const all = this.purchaseTab === 'creatoke'
+      ? [
+        { key: 'price_base_creatoke', title: 'Licence de base créatoké', format: 'MP3', price: s?.price_base_creatoke, feature: 'basic', free: s?.creatoke_mp3, on: s?.isLicenceBaseCreatoke },
+        { key: 'price_premium_creatoke', title: 'Licence premium créatoké', format: 'WAV', price: s?.price_premium_creatoke, feature: 'base_plus', free: s?.creatoke_wav, on: s?.isPremiumCreatoke },
+      ]
+      : [
+        { key: 'price_base', title: 'Licence de base', format: 'MP3', price: s?.price_base, feature: 'basic', free: s?.chanson_mp3, on: s?.isLicenceBase },
+        { key: 'price_premium', title: 'Licence premium', format: 'WAV', price: s?.price_premium, feature: 'base_plus', free: s?.chanson_wav, on: s?.isPremium },
+      ];
+    return all.filter(p => p.on === 'oui');
   }
 
   // Prix absent (NULL en base) : « — » plutôt que « null€ ».
@@ -301,32 +241,27 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   openPaypalModal(price, licence_name, title) {
     this.isModalOpen = true;
-    this.paypalReady = this.paypalSlow = false;
-    clearTimeout(this.paypalTimer);
-    this.paypalTimer = setTimeout(() => (this.paypalSlow = true), PAYPAL_SLOW_MS);
     const premium = String(licence_name).includes('premium');
     this.checkout = {
       licence: premium ? 'Licence premium' : 'Licence de base',
       version: String(licence_name).endsWith('_creatoke') ? 'Version créatoké' : 'La chanson',
       format: premium ? 'WAV' : 'MP3',
-      price: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(
-        Number(price) || 0
-      ),
+      price: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(price) || 0),
     };
 
-    let songUrlDownload = '';
+    let songUrlDownload = "";
     switch (licence_name) {
-      case 'price_base':
-        songUrlDownload = String(this.song.chanson_mp3 ?? '');
+      case "price_base":
+        songUrlDownload = String(this.song.chanson_mp3 ?? '')
         break;
-      case 'price_premium':
-        songUrlDownload = String(this.song.chanson_wav ?? '');
+      case "price_premium":
+        songUrlDownload = String(this.song.chanson_wav ?? '')
         break;
-      case 'price_base_creatoke':
-        songUrlDownload = String(this.song.creatoke_mp3 ?? '');
+      case "price_base_creatoke":
+        songUrlDownload = String(this.song.creatoke_mp3 ?? '')
         break;
-      case 'price_premium_creatoke':
-        songUrlDownload = String(this.song.creatoke_wav ?? '');
+      case "price_premium_creatoke":
+        songUrlDownload = String(this.song.creatoke_wav ?? '')
         break;
     }
 
@@ -342,77 +277,55 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       id_song: this.song.id,
       licence_name: licence_name,
       songUrlDownload: songUrlDownload,
-      date: this.getCurrentFormattedDate(),
-    };
+      date: this.getCurrentFormattedDate()
+    }
 
     const config = {
-      currency: 'EUR',
-      clientId: 'AUmNR3MJCKhVgZvF9z2DByyfihtVVL0M9CB6FERS_LsEAKoTZXt4ctdT30PJIDn3o5x6SYQLe3mGFV_X',
-      createOrderOnClient: (_data) =>
-        <ICreateOrderRequest>{
-          intent: 'CAPTURE',
-          purchase_units: [
-            {
-              amount: {
+      currency: "EUR",
+      clientId: "AUmNR3MJCKhVgZvF9z2DByyfihtVVL0M9CB6FERS_LsEAKoTZXt4ctdT30PJIDn3o5x6SYQLe3mGFV_X",
+      createOrderOnClient: (_data) => <ICreateOrderRequest>{
+        intent: 'CAPTURE',
+        purchase_units: [{
+          amount: {
+            currency_code: 'EUR',
+            value: price.toString(),
+            breakdown: {
+              item_total: {
                 currency_code: 'EUR',
-                value: price.toString(),
-                breakdown: {
-                  item_total: {
-                    currency_code: 'EUR',
-                    value: price.toString(),
-                  },
-                },
-              },
-              items: [
-                {
-                  name: title,
-                  quantity: '1',
-                  category: 'DIGITAL_GOODS',
-                  unit_amount: {
-                    currency_code: 'EUR',
-                    value: price.toString(),
-                  },
-                },
-              ],
+                value: price.toString()
+              }
+            }
+          },
+          items: [{
+            name: title,
+            quantity: '1',
+            category: 'DIGITAL_GOODS',
+            unit_amount: {
+              currency_code: 'EUR',
+              value: price.toString(),
             },
-          ],
-        },
+          }]
+        }]
+      },
       advanced: {
-        commit: 'true',
+        commit: "true"
       },
       style: {
-        label: 'paypal',
-        layout: 'vertical',
-        height: 48,
-        borderRadius: 10,
-      },
-      onInit: () => {
-        if (this.payPalConfig !== config) return;
-        this.paypalReady = true;
-        clearTimeout(this.paypalTimer);
+        label: "paypal",
+        layout: "vertical"
       },
       onApprove: (data, actions) => {
         this.paymentProcessing = true;
-        actions.order.get().then((details) => {
+        actions.order.get().then(details => {
           const payer = details.payer;
           const email = payer.email_address;
           const nomClient = [payer.name?.given_name, payer.name?.surname].filter(Boolean).join(' ');
-          const copyCustomerInfos = {
-            ...formatDataForSelling,
-            email_client: email,
-            nom_client: nomClient,
-          };
+          const copyCustomerInfos = { ...formatDataForSelling, email_client: email, nom_client: nomClient }
 
-          this.paypalService
-            .createSale(copyCustomerInfos)
+          this.paypalService.createSale(copyCustomerInfos)
             .then((response) => {
               if (response.status === 200 && response.data?.songUrlDownload) {
-                this.router.navigate(['/confirm-purchase'], {
-                  state: {
-                    songUrlDownload: response.data.songUrlDownload,
-                    songName: this.song.title,
-                  },
-                });
+                this.router.navigate(['/confirm-purchase'], { state: { songUrlDownload: response.data.songUrlDownload, songName: this.song.title } });
               } else {
                 console.error('songUrlDownload is undefined!');
                 this.notifyPaidButNoDownload();
@@ -436,15 +349,12 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       onError: () => {
         // Fenêtre fermée entre-temps : aucun paiement en cours à interrompre
         if (this.payPalConfig !== config) return;
-        this.notify.error(
-          "Votre paiement n'a pas abouti et rien n'a été débité. La page va se recharger : vous pourrez réessayer.",
-          { title: 'Paiement interrompu', duration: 6000 }
-        );
+        this.notify.error("Votre paiement n'a pas abouti et rien n'a été débité. La page va se recharger : vous pourrez réessayer.", { title: 'Paiement interrompu', duration: 6000 });
         setTimeout(() => window.location.reload(), 6000);
       },
       onClick: () => {
         // Clic sur le bouton PayPal.
-      },
+      }
     };
     // PayPal cherche son emplacement dans la page : on attend que la fenêtre soit affichée
     this.payPalConfig = undefined;
@@ -455,16 +365,20 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   /** Fenêtre de paiement fermée : on retire les boutons PayPal */
   onCheckoutClosed() {
-    clearTimeout(this.paypalTimer);
     this.payPalConfig = undefined;
   }
 
+  closePaypalModal() {
+    // Ne pas fermer pendant la finalisation : l'acheteur a déjà payé.
+    if (this.paymentProcessing) return;
+    this.isModalOpen = false;
+  }
+
   contact() {
-    this.router.navigate(['/contact']);
+    this.router.navigate(['/contact'])
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.paypalTimer);
     this.routerSubscription?.unsubscribe();
     this.stopListenTimer();
     this.destroy$.next();
@@ -502,40 +416,33 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   getSongs(slug: string): void {
     this.pageLoading = true;
     this.loadError = false;
-    this.songService
-      .getSongBySlug(slug)
-      .then((response) => {
-        this.song = response.data;
-        if (!this.song || Object.keys(this.song).length === 0) {
-          this.loadError = true;
-          this.title.setTitle('Chanson introuvable | Creatoke');
-          this.seo.setDescription();
-          this.seo.noindex();
-          return;
-        }
-        this.applySection();
-        // Chanson non vendue directement (exclusivité) : on ouvre sur les offres créatoké.
-        this.purchaseTab = !this.songForSale && this.hasCreatoke ? 'creatoke' : 'song';
-        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
-          `https://www.youtube.com/embed/${this.song?.youtubeURL}`
-        );
-        this.sanitizeHtml(this.song.spotifyURL);
-        this.openCalendlyAfterListening(this.song.title || '');
-        this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
-      })
-      .catch((error) => {
-        console.error('getSongBySlug error:', error);
+    this.songService.getSongBySlug(slug).then(response => {
+      this.song = response.data;
+      if (!this.song || Object.keys(this.song).length === 0) {
         this.loadError = true;
-      })
-      .finally(() => {
-        this.pageLoading = false;
-        // Boutons affichés : pause sur le titre déjà en cours dans le lecteur
-        setTimeout(() => this.playerService.syncButtons());
-      });
+        this.title.setTitle('Chanson introuvable | Creatoke');
+        this.seo.setDescription();
+        this.seo.noindex();
+        return;
+      }
+      this.applySection();
+      // Chanson non vendue directement (exclusivité) : on ouvre sur les offres créatoké.
+      this.purchaseTab = !this.songForSale && this.hasCreatoke ? 'creatoke' : 'song';
+      this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${this.song?.youtubeURL}`);
+      this.sanitizeHtml(this.song.spotifyURL);
+      this.audioElement = new Audio(this.song?.creatoke ?? "");
+      this.openCalendlyAfterListening(this.song.title || "");
+      this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
+    }).catch((error) => {
+      console.error('getSongBySlug error:', error);
+      this.loadError = true;
+    }).finally(() => {
+      this.pageLoading = false;
+    });
   }
 
   getLicence() {
-    this.licenceService.listLicence().then((data) => (this.licences = data.data));
+    this.licenceService.listLicence().then((data) => this.licences = data.data);
   }
 
   copySongUrl(): void {
@@ -544,8 +451,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
     // API moderne
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(promoteUrl)
+      navigator.clipboard.writeText(promoteUrl)
         .then(() => this.onCopySuccess())
         .catch(() => this.fallbackCopy(promoteUrl));
     } else {
@@ -554,20 +460,20 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private fallbackCopy(text: string) {
-    const textarea = document.createElement('textarea');
+    const textarea = document.createElement("textarea");
     textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
     document.body.appendChild(textarea);
     textarea.select();
-    document.execCommand('copy');
+    document.execCommand("copy");
     document.body.removeChild(textarea);
     this.onCopySuccess();
   }
 
   private onCopySuccess() {
     this.copied = true;
-    setTimeout(() => (this.copied = false), 2000);
+    setTimeout(() => this.copied = false, 2000);
     // Admin : rappel que le lien copié propose la prise de rendez-vous Calendly (?promote=1)
     if (this.isAdmin) {
       const title = (this.song?.title ?? '').trim();
@@ -582,24 +488,27 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
    * @param event
    */
   play(event: any): void {
-    // Chanson en exclusivité : seul le créatoké est à écouter
-    this.playerService.songPlayPause(event, {
-      ...this.song,
-      url: this.song.url || this.song.creatoke,
-    });
-  }
-
-  playCreatoke(event: any): void {
-    this.playerService.songPlayPause(event, {
-      ...this.song,
-      id: this.creatokeId,
-      title: `${this.song.title} (créatoké)`,
-      url: this.song.creatoke,
-    });
+    this.playerService.songPlayPause(event, this.song);
   }
 
   ngOnChanges() {
     // si song change et qu'on charge une nouvelle image => on remet le loader
     this.imgLoading = true;
   }
+
+  toggleAudio() {
+    if (this.isPlaying) {
+      this.audioElement.pause();
+      this.isPlaying = false;
+    } else {
+      this.audioElement.play().catch(() => this.isPlaying = false);
+      this.isPlaying = true;
+    }
+
+    this.audioElement.onended = () => {
+      this.isPlaying = false;
+    };
+  }
+
+
 }

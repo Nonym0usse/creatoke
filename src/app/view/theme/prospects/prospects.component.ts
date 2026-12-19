@@ -1,695 +1,519 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ProspectService, SavedTemplate } from 'src/app/core/services/api/prospect.service';
 import { SongService } from 'src/app/core/services/api/song.service';
 import { CategoryService } from 'src/app/core/services/api/category.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
-import { checkResponse } from 'src/app/core/utils/check-response';
-
-type Status = 'draft' | 'active' | 'replied' | 'closed';
-
-interface HistoryLine {
-  date: string;
-  label: string;
-  error: string;
-}
-
-/** Contact prêt à afficher */
-interface ContactRow {
-  id: string;
-  data: any;
-  name: string;
-  status: Status;
-  detail: string; // où en est ce contact, en une phrase
-  warn: boolean;
-  hasSong: boolean;
-  history: HistoryLine[];
-  search: string;
-}
-
-interface AutoTemplate {
-  key: string;
-  label: string;
-  subject: string;
-  body: string;
-  custom: boolean;
-}
 
 /**
- * Un seul éditeur pour tous les textes :
- * - write : e-mail écrit à un contact ;
- * - auto : présentation ou rappel envoyé par le site ;
- * - saved : modèle personnel.
+ * Éditeur d'e-mail. Avec un contact : e-mail personnalisé à lui envoyer ;
+ * sans contact : création ou modification d'un modèle.
  */
 interface EmailEditor {
-  kind: 'write' | 'auto' | 'saved';
-  contact: ContactRow | null;
-  id: string; // clé de l'e-mail automatique ou identifiant du modèle (vide = nouveau)
-  custom: boolean;
-  source: string; // write : modèle de départ (« saved:id », « auto:clé » ou vide)
-  naming: boolean; // write : enregistrement comme modèle en cours
-  name: string;
-  subject: string;
-  body: string;
+    prospect: any | null;
+    source: string;             // modèle choisi dans la liste (« saved:id », « sequence:clé » ou vide)
+    template: SavedTemplate | null; // modèle personnel d'origine, que l'on peut mettre à jour
+    naming: boolean;            // champ « nom du modèle » affiché
+    name: string;
+    subject: string;
+    body: string;
+    loaded: string;             // texte de départ, pour savoir s'il a été modifié
 }
 
-const DAY = 24 * 60 * 60 * 1000;
-const STATUSES: Status[] = ['draft', 'active', 'replied', 'closed'];
-
-// Ce que le site fera après l'étape atteinte, et combien de jours après la présentation
-const NEXT_STEPS: Record<number, { days: number; label: string }> = {
-  1: { days: 10, label: '1er rappel' },
-  2: { days: 30, label: '2e rappel' },
-  3: { days: 60, label: '3e et dernier rappel' },
-  4: { days: 90, label: 'Clôture sans réponse' },
-};
-
-const AUTO_TEXTS: Record<string, { label: string; when: string }> = {
-  presentation: { label: 'Présentation', when: 'Quand vous l’envoyez' },
-  'relance-1': { label: '1er rappel', when: '10 jours après' },
-  'relance-2': { label: '2e rappel', when: '30 jours après' },
-  'relance-3': { label: '3e et dernier rappel', when: '60 jours après' },
-};
-
-const normalize = (text: string) =>
-  (text ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-// L'API renvoie des dates ISO ; l'ancien format Firestore reste accepté.
-const toDate = (value: any): Date | null => {
-  if (!value) return null;
-  const seconds = value._seconds ?? value.seconds;
-  const date = new Date(seconds !== undefined ? seconds * 1000 : value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
-
-const dayLabel = (date: Date): string =>
-  date.toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
-  });
-
-/** Les rappels partent à 9 h, le premier matin où le délai est écoulé (ou le prochain, si en retard). */
-const nextSending = (start: Date, days: number): Date => {
-  const due = Math.max(start.getTime() + days * DAY, Date.now());
-  const morning = new Date(due);
-  morning.setHours(9, 0, 0, 0);
-  if (morning.getTime() < due) morning.setDate(morning.getDate() + 1);
-  return morning;
-};
-
-// Contacts éditeurs (page /prospects, administrateurs)
 @Component({
-  selector: 'app-prospects',
-  templateUrl: './prospects.component.html',
-  styleUrls: ['./prospects.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+    selector: 'app-prospects',
+    templateUrl: './prospects.component.html',
+    styleUrls: ['./prospects.component.scss']
 })
 export class ProspectsComponent implements OnInit {
-  picturebackground: any;
-  loading = true;
-  failed = false;
-  busy = false; // enregistrement ou envoi en cours
 
-  // Un seul écran à la fois : la liste (deux onglets), une fiche, ou l'éditeur de texte
-  view: 'list' | 'contact' | 'editor' = 'list';
-  tab: 'contacts' | 'emails' = 'contacts';
+    prospects: any[] = [];
+    songs: any[] = [];
+    picturebackground: any;
+    loading = false;
 
-  rows: ContactRow[] = [];
-  visible: ContactRow[] = [];
-  counts: Record<string, number> = {};
-  filter: Status | '' = '';
-  query = '';
+    showForm = false;
+    editingId: string | null = null;
+    form = this.emptyForm();
 
-  contact: ContactRow | null = null; // fiche ouverte (null = nouveau contact)
-  form = this.emptyForm();
-  songs: any[] = [];
+    expandedId: string | null = null;
 
-  autoTemplates: AutoTemplate[] = [];
-  savedTemplates: SavedTemplate[] = [];
-  templatesFailed = false;
-  editor: EmailEditor | null = null;
+    // Encadré « Comment ça marche » : ouvert par défaut tant qu'il n'y a aucun contact
+    showHow = true;
 
-  readonly statuses = STATUSES;
-  readonly autoTexts = AUTO_TEXTS;
-  readonly statusLabels: Record<Status, string> = {
-    draft: 'À présenter',
-    active: 'En cours',
-    replied: 'A répondu',
-    closed: 'Sans réponse',
-  };
-  readonly placeholders = [
-    { code: '{prenom}', label: 'Prénom', field: 'prenom', example: 'Camille' },
-    { code: '{nom}', label: 'Nom', field: 'nom', example: 'Durand' },
-    { code: '{societe}', label: 'Société', field: 'societe', example: 'Éditions Exemple' },
-    {
-      code: '{titre}',
-      label: 'Titre de la chanson',
-      field: 'titre_chanson',
-      example: 'Ma chanson',
-    },
-    {
-      code: '{lien}',
-      label: 'Lien de la chanson',
-      field: 'lien_musique',
-      example: 'https://creatoke.com/song/…',
-    },
-  ];
+    // Édition des emails de la séquence (sujet + corps texte).
+    showTemplates = false;
+    templates: any[] = [];
+    selectedTemplateKey = '';
+    templateForm = { subject: '', body: '' };
+    templateLoading = false;
+    placeholders = ['{prenom}', '{nom}', '{societe}', '{titre}', '{lien}'];
 
-  private clean = ''; // contenu de départ de la fiche ou de l'éditeur, pour repérer une modification
+    // Modèles personnels et éditeur d'e-mail
+    showSaved = false;
+    savedTemplates: SavedTemplate[] = [];
+    editor: EmailEditor | null = null;
 
-  constructor(
-    private prospectService: ProspectService,
-    private songService: SongService,
-    private categoryService: CategoryService,
-    private title: Title,
-    private notify: NotifyService
-  ) {}
-
-  ngOnInit(): void {
-    this.title.setTitle('Créatoke | Contacts');
-    this.categoryService.getBackgroundImg().then((r) => {
-      this.picturebackground = r.data[0]?.picture;
-    });
-    this.songService
-      .getAllSongs()
-      .then((r) => (this.songs = Array.isArray(r?.data) ? r.data : []))
-      .catch((err) => console.error(err));
-    this.load();
-    this.loadTemplates();
-  }
-
-  // ---------------- Contacts : liste ----------------
-
-  async load() {
-    try {
-      const { data } = checkResponse(await this.prospectService.listProspects());
-      this.rows = (Array.isArray(data) ? data : []).map((p: any) => this.toRow(p));
-      this.failed = false;
-      if (this.contact) this.contact = this.rows.find((r) => r.id === this.contact?.id) ?? null;
-    } catch {
-      // Une liste déjà affichée reste à l'écran
-      if (!this.rows.length) this.failed = true;
-    }
-    this.loading = false;
-    this.refresh();
-  }
-
-  private toRow(p: any): ContactRow {
-    const history: any[] = p.history ?? [];
-    const status: Status = STATUSES.includes(p.sequenceStatus) ? p.sequenceStatus : 'draft';
-    const name = `${p.prenom ?? ''} ${p.nom ?? ''}`.trim() || p.email;
-    // Dernier envoi fait par le site, sans compter les e-mails personnalisés
-    const lastAuto = history.filter((h) => !String(h.label).startsWith('E-mail')).pop();
-    const warn = status === 'active' && lastAuto?.ok === false;
-    return {
-      id: p.id,
-      data: p,
-      name,
-      status,
-      warn,
-      hasSong: !!p.lien_musique,
-      detail: warn
-        ? `Le dernier envoi a échoué. Nouvel essai le ${dayLabel(nextSending(new Date(), 0))}.`
-        : this.detailOf(p, status),
-      history: history
-        .map((h) => {
-          const date = toDate(h.sentAt);
-          return {
-            date: date ? dayLabel(date) : '',
-            label: String(h.label ?? '')
-              .replace(/\s*\(J\+?\d+\)/, '')
-              .replace('Envoi initial', 'Présentation')
-              .replace(/^Clôture.*/, 'Clôture sans réponse'),
-            error: h.ok === false ? h.error || 'raison inconnue' : '',
-          };
-        })
-        .reverse(),
-      search: normalize(`${name} ${p.email} ${p.societe} ${p.titre_chanson}`),
+    statusLabels: any = {
+        draft: 'Brouillon',
+        active: 'Séquence en cours',
+        replied: 'A répondu',
+        closed: 'En attente (J+90)'
     };
-  }
 
-  private detailOf(p: any, status: Status): string {
-    if (status === 'replied') return 'Les rappels sont arrêtés.';
-    if (status === 'closed') return 'Aucune réponse après 3 rappels.';
-    if (status === 'draft')
-      return p.lien_musique ? 'Rien n’a encore été envoyé.' : 'Il manque la chanson à présenter.';
-    const start = toDate(p.presentationSentAt);
-    const next = NEXT_STEPS[p.currentStep];
-    return start && next ? `${next.label} le ${dayLabel(nextSending(start, next.days))}.` : '';
-  }
-
-  private refresh() {
-    const words = normalize(this.query).split(/\s+/).filter(Boolean);
-    const matching = this.rows.filter((r) => words.every((w) => r.search.includes(w)));
-    this.counts = { '': matching.length };
-    for (const r of matching) this.counts[r.status] = (this.counts[r.status] ?? 0) + 1;
-    this.visible = matching.filter((r) => !this.filter || r.status === this.filter);
-  }
-
-  setQuery(value: string) {
-    this.query = value;
-    this.refresh();
-  }
-
-  setFilter(value: Status | '') {
-    this.filter = value;
-    this.refresh();
-  }
-
-  // ---------------- Navigation ----------------
-
-  private show(view: 'list' | 'contact' | 'editor') {
-    this.view = view;
-    if (view !== 'editor') this.editor = null;
-    if (view === 'list') this.contact = null;
-    this.clean = this.content;
-    // Revient en haut du nouvel écran s'il commence au-dessus de la partie visible
-    setTimeout(() => {
-      const top = document.getElementById('pr-top');
-      if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
-    });
-  }
-
-  private get content(): string {
-    if (this.view === 'contact') return JSON.stringify(this.form);
-    if (this.view === 'editor') {
-      const { name, subject, body } = this.editor ?? {};
-      return JSON.stringify([name, subject, body]);
-    }
-    return '';
-  }
-
-  get changed(): boolean {
-    return this.content !== this.clean;
-  }
-
-  /** Demande confirmation avant de perdre une saisie */
-  private async canLeave(): Promise<boolean> {
-    if (!this.changed) return true;
-    return this.notify.confirm({
-      title: 'Quitter sans enregistrer ?',
-      message: 'Vos modifications seront perdues.',
-      confirmLabel: 'Quitter',
-      cancelLabel: 'Continuer',
-      danger: true,
-    });
-  }
-
-  async back() {
-    if (!(await this.canLeave())) return;
-    this.leave();
-  }
-
-  /** Après un e-mail écrit depuis une fiche, on revient à cette fiche */
-  private leave() {
-    if (this.view === 'editor' && this.contact) this.openContact(this.contact);
-    else this.show('list');
-  }
-
-  // ---------------- Contacts : fiche ----------------
-
-  private emptyForm() {
-    return { prenom: '', nom: '', email: '', societe: '', id_song: '', notes: '' };
-  }
-
-  openContact(row: ContactRow | null) {
-    this.contact = row;
-    this.form = this.emptyForm();
-    if (row) {
-      for (const key of Object.keys(this.form) as (keyof typeof this.form)[])
-        this.form[key] = row.data[key] ?? '';
-    }
-    this.show('contact');
-  }
-
-  /** Chanson de la fiche qui n'est plus (ou pas encore) dans la liste des chansons */
-  get missingSong(): string {
-    const id = this.contact?.data.id_song;
-    if (!id || this.songs.some((s) => s.id === id)) return '';
-    return this.contact?.data.titre_chanson || 'Chanson actuelle';
-  }
-
-  private songFields() {
-    const song = this.songs.find((s) => s.id === this.form.id_song);
-    if (song)
-      return {
-        id_song: song.id,
-        lien_musique: `${window.location.origin}/song/${song.category}/${song.slug}`,
-        titre_chanson: song.title,
-      };
-    // Chanson introuvable mais inchangée : on garde son lien au lieu de l'effacer
-    if (this.form.id_song) return {};
-    return { id_song: '', lien_musique: '', titre_chanson: '' };
-  }
-
-  async saveContact(thenSend = false) {
-    const form = this.form;
-    form.email = form.email.trim();
-    if (!form.prenom.trim() && !form.nom.trim()) {
-      this.notify.warning('Indiquez au moins un prénom ou un nom.');
-      return;
-    }
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
-      this.notify.warning("L'adresse e-mail est absente ou incomplète.");
-      return;
-    }
-    if (thenSend && !form.id_song) {
-      this.notify.warning('Choisissez la chanson à présenter avant d’envoyer.');
-      return;
-    }
-    if (this.busy) return;
-    const payload = { ...form, ...this.songFields() };
-    const existing = this.contact;
-    let id = existing?.id;
-    this.busy = true;
-    try {
-      if (existing) {
-        checkResponse(await this.prospectService.updateProspect({ id: existing.id, ...payload }));
-      } else {
-        id = checkResponse(await this.prospectService.createProspect(payload)).data?.id;
-      }
-      this.clean = this.content;
-      await this.load();
-    } catch {
-      this.notify.error("Le contact n'a pas pu être enregistré. Réessayez dans un instant.");
-      return;
-    } finally {
-      this.busy = false;
-    }
-    if (!existing) {
-      this.filter = '';
-      this.query = '';
-      this.refresh();
-      this.show('list');
-    }
-    const row = this.rows.find((r) => r.id === id);
-    if (thenSend && row) {
-      await this.sendPresentation(row);
-      return;
-    }
-    this.notify.success(existing ? 'Le contact est mis à jour.' : 'Le contact est ajouté.');
-  }
-
-  async sendPresentation(row: ContactRow) {
-    if (this.busy) return;
-    if (this.view === 'contact' && this.changed) {
-      this.notify.warning("Enregistrez d'abord vos modifications.");
-      return;
-    }
-    const ok = await this.notify.confirm({
-      title: `Présenter « ${row.data.titre_chanson} » à ${row.name} ?`,
-      message: `L'e-mail part tout de suite à ${row.data.email}.\nSans réponse, le site envoie un rappel après 10, 30 et 60 jours.`,
-      confirmLabel: 'Envoyer',
-    });
-    if (!ok) return;
-    this.busy = true;
-    try {
-      checkResponse(await this.prospectService.sendPresentation(row.id));
-      this.notify.success(`La présentation est partie à ${row.data.email}.`);
-    } catch {
-      this.notify.error(
-        "L'e-mail n'a pas pu être envoyé. Le contact reste « À présenter » : réessayez dans un instant."
-      );
-    } finally {
-      this.busy = false;
-    }
-    await this.load();
-  }
-
-  async markReplied(row: ContactRow) {
-    const ok = await this.notify.confirm({
-      title: `${row.name} a répondu ?`,
-      message: 'Les rappels automatiques seront arrêtés définitivement pour ce contact.',
-      confirmLabel: 'Oui, arrêter les rappels',
-    });
-    if (!ok) return;
-    try {
-      checkResponse(await this.prospectService.markReplied(row.id));
-      this.notify.success('Les rappels sont arrêtés.');
-    } catch {
-      this.notify.error("Les rappels n'ont pas pu être arrêtés. Réessayez dans un instant.");
-    }
-    await this.load();
-  }
-
-  async deleteContact(row: ContactRow) {
-    const ok = await this.notify.confirm({
-      title: `Supprimer ${row.name} ?`,
-      message:
-        'Le contact et son historique seront supprimés, et ses rappels arrêtés. Cette action est définitive.',
-      confirmLabel: 'Supprimer',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      checkResponse(await this.prospectService.deleteProspect(row.id));
-    } catch {
-      this.notify.error("Le contact n'a pas pu être supprimé. Réessayez dans un instant.");
-      return;
-    }
-    this.notify.success('Le contact a été supprimé.');
-    this.show('list');
-    await this.load();
-  }
-
-  // ---------------- Textes des e-mails ----------------
-
-  async loadTemplates() {
-    try {
-      const [auto, saved] = await Promise.all([
-        this.prospectService.listTemplates(),
-        this.prospectService.listSavedTemplates(),
-      ]);
-      const autoData = checkResponse(auto).data;
-      const savedData = checkResponse(saved).data;
-      this.autoTemplates = Array.isArray(autoData) ? autoData : [];
-      this.savedTemplates = Array.isArray(savedData) ? savedData : [];
-      this.templatesFailed = false;
-    } catch {
-      this.templatesFailed = true;
-    }
-  }
-
-  private openEditor(values: Partial<EmailEditor> & Pick<EmailEditor, 'kind'>) {
-    this.editor = {
-      contact: null,
-      id: '',
-      custom: false,
-      source: '',
-      naming: false,
-      name: '',
-      subject: '',
-      body: '',
-      ...values,
+    stepLabels: any = {
+        0: 'Non envoyé',
+        1: 'Envoi initial (J0)',
+        2: '1er rappel (J+10)',
+        3: '2e rappel (J+30)',
+        4: '3e rappel (J+60)'
     };
-    this.show('editor');
-  }
 
-  async writeTo(row: ContactRow) {
-    if (!(await this.canLeave())) return;
-    this.openEditor({ kind: 'write', contact: row });
-  }
+    constructor(
+        private prospectService: ProspectService,
+        private songService: SongService,
+        private categoryService: CategoryService,
+        private title: Title,
+        private notify: NotifyService
+    ) { }
 
-  editAuto(t: AutoTemplate) {
-    this.openEditor({
-      kind: 'auto',
-      id: t.key,
-      custom: t.custom,
-      name: this.autoTexts[t.key]?.label ?? t.label,
-      subject: t.subject,
-      body: t.body,
-    });
-  }
-
-  editSaved(t: SavedTemplate | null) {
-    this.openEditor({
-      kind: 'saved',
-      id: t?.id ?? '',
-      name: t?.name ?? '',
-      subject: t?.subject ?? '',
-      body: t?.body ?? '',
-    });
-  }
-
-  async chooseSource(source: string) {
-    const editor = this.editor;
-    if (!editor) return;
-    const previous = editor.source;
-    editor.source = source;
-    if (this.changed && (editor.subject || editor.body)) {
-      const ok = await this.notify.confirm({
-        title: 'Remplacer votre texte ?',
-        message: 'Le texte déjà écrit sera perdu.',
-        confirmLabel: 'Remplacer',
-        danger: true,
-      });
-      if (!ok) {
-        editor.source = previous;
-        return;
-      }
+    ngOnInit(): void {
+        this.loadProspects();
+        this.loadSavedTemplates();
+        this.songService.getAllSongs().then((music) => this.songs = music.data).catch((err) => console.error(err));
+        this.getBackground();
+        this.title.setTitle('Créatoke | Contacts');
     }
-    const id = source.slice(source.indexOf(':') + 1);
-    const template = source.startsWith('saved:')
-      ? this.savedTemplates.find((t) => t.id === id)
-      : this.autoTemplates.find((t) => t.key === id);
-    editor.subject = template?.subject ?? '';
-    editor.body = template?.body ?? '';
-    this.clean = this.content;
-  }
 
-  /** Ajoute une information du contact à l'endroit du curseur */
-  insert(code: string, area: HTMLTextAreaElement) {
-    if (!this.editor) return;
-    const { selectionStart: start, selectionEnd: end } = area;
-    this.editor.body = this.editor.body.slice(0, start) + code + this.editor.body.slice(end);
-    setTimeout(() => {
-      area.focus();
-      area.setSelectionRange(start + code.length, start + code.length);
-    });
-  }
-
-  private valueOf(p: (typeof this.placeholders)[number]): string {
-    const contact = this.editor?.contact;
-    return contact ? (contact.data[p.field] ?? '') : p.example;
-  }
-
-  /** Texte tel que le contact le recevra */
-  preview(text: string): string {
-    return this.placeholders.reduce((t, p) => t.split(p.code).join(this.valueOf(p)), text);
-  }
-
-  /** Informations utilisées dans le texte mais absentes de la fiche du contact */
-  get emptyFields(): string {
-    const text = `${this.editor?.subject} ${this.editor?.body}`;
-    return this.placeholders
-      .filter((p) => text.includes(p.code) && !this.valueOf(p).trim())
-      .map((p) => p.label.toLowerCase())
-      .join(', ');
-  }
-
-  private checkText(): boolean {
-    if (this.editor?.subject.trim() && this.editor.body.trim()) return true;
-    this.notify.warning("Remplissez l'objet et le texte de l'e-mail.");
-    return false;
-  }
-
-  async sendEmail() {
-    const editor = this.editor;
-    const row = editor?.contact;
-    if (!editor || !row || this.busy || !this.checkText()) return;
-    const missing = this.emptyFields;
-    const ok = await this.notify.confirm({
-      title: `Envoyer cet e-mail à ${row.name} ?`,
-      message:
-        `Il part tout de suite à ${row.data.email}.` +
-        (missing ? `\nAttention, sa fiche n'indique pas : ${missing}. Ces mots seront vides.` : ''),
-      confirmLabel: 'Envoyer',
-    });
-    if (!ok) return;
-    this.busy = true;
-    try {
-      checkResponse(
-        await this.prospectService.sendEmail(row.id, {
-          subject: editor.subject.trim(),
-          body: editor.body.trim(),
-        })
-      );
-      this.notify.success(`L'e-mail est parti à ${row.data.email}.`);
-      await this.load();
-      this.leave();
-    } catch {
-      this.notify.error(
-        "L'e-mail n'a pas pu être envoyé. Votre texte est toujours là : réessayez dans un instant."
-      );
-    } finally {
-      this.busy = false;
+    emptyForm() {
+        return {
+            nom: '',
+            prenom: '',
+            email: '',
+            societe: '',
+            id_song: '',
+            notes: ''
+        };
     }
-  }
 
-  async saveText() {
-    const editor = this.editor;
-    if (!editor || this.busy || !this.checkText()) return;
-    const name = editor.name.trim();
-    if (!name) {
-      this.notify.warning('Donnez un nom au modèle pour le retrouver.');
-      return;
+    loadProspects() {
+        this.prospectService.listProspects()
+            .then(r => {
+                this.prospects = r.data;
+                if (this.prospects?.length) this.showHow = false;
+            })
+            .catch((err) => console.error(err));
     }
-    const text = { subject: editor.subject.trim(), body: editor.body.trim() };
-    this.busy = true;
-    try {
-      const response =
-        editor.kind === 'auto'
-          ? await this.prospectService.updateTemplate(editor.id, text)
-          : editor.kind === 'saved' && editor.id
-            ? await this.prospectService.updateSavedTemplate(editor.id, { name, ...text })
-            : await this.prospectService.createSavedTemplate({ name, ...text });
-      checkResponse(response);
-      await this.loadTemplates();
-      this.notify.success(
-        editor.kind === 'auto'
-          ? 'Les prochains envois utiliseront ce texte.'
-          : `Le modèle « ${name} » est enregistré.`
-      );
-      if (editor.kind === 'write') {
-        // On reste sur l'e-mail en cours d'écriture
+
+    async openCreate() {
+        if (!(await this.canDropText())) return;
+        this.closePanels();
+        this.editingId = null;
+        this.form = this.emptyForm();
+        this.showForm = true;
+    }
+
+    async openEdit(prospect: any) {
+        if (!(await this.canDropText())) return;
+        this.closePanels();
+        this.editingId = prospect.id;
+        this.form = {
+            nom: prospect.nom ?? '',
+            prenom: prospect.prenom ?? '',
+            email: prospect.email ?? '',
+            societe: prospect.societe ?? '',
+            id_song: prospect.id_song ?? '',
+            notes: prospect.notes ?? ''
+        };
+        this.showForm = true;
+    }
+
+    cancelForm() {
+        this.showForm = false;
+        this.editingId = null;
+    }
+
+    private songFields() {
+        const song = this.songs.find(s => s.id === this.form.id_song);
+        if (!song) return { id_song: '', lien_musique: '', titre_chanson: '' };
+        return {
+            id_song: song.id,
+            lien_musique: `${window.location.origin}/song/${song.category}/${song.slug}`,
+            titre_chanson: song.title
+        };
+    }
+
+    submit() {
+        if (!this.form.email || (!this.form.nom && !this.form.prenom)) {
+            this.notify.warning('Renseignez au minimum un nom ou un prénom, et une adresse email.');
+            return;
+        }
+        this.loading = true;
+        const payload = { ...this.form, ...this.songFields() };
+        const request = this.editingId
+            ? this.prospectService.updateProspect({ id: this.editingId, ...payload })
+            : this.prospectService.createProspect(payload);
+
+        request
+            .then(() => {
+                this.notify.success(this.editingId ? 'Le contact est mis à jour.' : 'Le contact est ajouté.');
+                this.showForm = false;
+                this.editingId = null;
+                this.loadProspects();
+            })
+            .catch(() => this.notify.error('Le contact n\'a pas pu être enregistré. Réessayez dans un instant.'))
+            .finally(() => this.loading = false);
+    }
+
+    async sendPresentation(prospect: any) {
+        const ok = await this.notify.confirm({
+            title: `Envoyer l'email de présentation à ${prospect.prenom} ${prospect.nom} ?`,
+            message: `Il partira à ${prospect.email}.\nLes relances automatiques (J+10, J+30, J+60) démarreront ensuite.`,
+            confirmLabel: 'Envoyer',
+        });
+        if (!ok) return;
+        this.loading = true;
+        this.prospectService.sendPresentation(prospect.id)
+            .then(() => {
+                this.notify.success(`L'email de présentation est parti à ${prospect.email}.`);
+                this.loadProspects();
+            })
+            .catch(() => this.notify.error('L\'email n\'a pas pu être envoyé. Réessayez dans un instant.'))
+            .finally(() => this.loading = false);
+    }
+
+    async markReplied(prospect: any) {
+        const ok = await this.notify.confirm({
+            title: `${prospect.prenom} ${prospect.nom} a répondu ?`,
+            message: 'Les relances automatiques seront arrêtées pour ce contact.',
+            confirmLabel: 'Oui, a répondu',
+        });
+        if (!ok) return;
+        this.prospectService.markReplied(prospect.id)
+            .then(() => {
+                this.notify.success('Contact marqué « A répondu » : les relances sont arrêtées.');
+                this.loadProspects();
+            })
+            .catch(() => this.notify.error('Le contact n\'a pas pu être mis à jour. Réessayez dans un instant.'));
+    }
+
+    async delete(prospect: any) {
+        const ok = await this.notify.confirm({
+            title: `Supprimer ${prospect.prenom} ${prospect.nom} ?`,
+            message: 'Le contact et son historique seront supprimés. Cette action est définitive.',
+            confirmLabel: 'Supprimer',
+            danger: true,
+        });
+        if (!ok) return;
+        this.prospectService.deleteProspect(prospect.id)
+            .then(() => {
+                this.notify.success('Le contact a été supprimé.');
+                this.loadProspects();
+            })
+            .catch(() => this.notify.error('Le contact n\'a pas pu être supprimé. Réessayez dans un instant.'));
+    }
+
+    // Un seul panneau ouvert à la fois
+    private closePanels() {
+        this.showForm = false;
+        this.showTemplates = false;
+        this.showSaved = false;
+        this.editor = null;
+    }
+
+    // ---------------- E-mails personnalisés et modèles personnels ----------------
+
+    async loadSavedTemplates() {
+        try {
+            this.savedTemplates = (await this.prospectService.listSavedTemplates()).data;
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async toggleSaved() {
+        if (!(await this.canDropText())) return;
+        const open = !this.showSaved;
+        this.closePanels();
+        this.showSaved = open;
+        if (open) this.loadSavedTemplates();
+    }
+
+    private openEditor(values: Partial<EmailEditor>) {
+        this.closePanels();
+        this.editor = {
+            prospect: null, source: '', template: null, naming: false, name: '', subject: '', body: '', loaded: '', ...values
+        };
+        this.editor.loaded = this.editorText;
+        setTimeout(() => document.getElementById('pr-editor')?.scrollIntoView({ block: 'start' }));
+    }
+
+    async writeTo(prospect: any) {
+        if (!(await this.canDropText())) return;
+        this.openEditor({ prospect });
+        // Textes de la séquence proposés comme point de départ
+        if (!this.templates.length) {
+            this.prospectService.listTemplates().then(r => this.templates = r.data).catch((err) => console.error(err));
+        }
+    }
+
+    newTemplate() {
+        this.openEditor({ naming: true });
+    }
+
+    editSaved(template: SavedTemplate) {
+        this.openEditor({ naming: true, template, name: template.name, subject: template.subject, body: template.body });
+    }
+
+    async closeEditor() {
+        if (!(await this.canDropText())) return;
+        const backToList = !this.editor?.prospect;
+        this.closePanels();
+        this.showSaved = backToList;
+    }
+
+    private get editorText(): string {
+        return this.editor ? `${this.editor.subject}\n${this.editor.body}` : '';
+    }
+
+    /** Demande confirmation avant de perdre un texte modifié */
+    private async canDropText(): Promise<boolean> {
+        if (!this.editor || !this.editorText.trim() || this.editorText === this.editor.loaded) return true;
+        return this.notify.confirm({
+            title: 'Abandonner ce texte ?',
+            message: 'Vos modifications ne sont pas enregistrées.',
+            confirmLabel: 'Abandonner',
+            danger: true,
+        });
+    }
+
+    async chooseSource(source: string) {
+        const editor = this.editor;
+        if (!editor) return;
+        const previous = editor.source;
+        editor.source = source;
+        if (!(await this.canDropText())) {
+            editor.source = previous;
+            return;
+        }
+        const [kind, id] = [source.split(':')[0], source.slice(source.indexOf(':') + 1)];
+        const saved = kind === 'saved' ? this.savedTemplates.find(t => t.id === id) : undefined;
+        const template = saved ?? (kind === 'sequence' ? this.templates.find(t => t.key === id) : undefined);
+        editor.template = saved ?? null;
+        editor.name = saved?.name ?? '';
         editor.naming = false;
-        editor.name = '';
-      } else {
-        this.leave();
-      }
-    } catch {
-      this.notify.error("Le texte n'a pas pu être enregistré. Réessayez dans un instant.");
-    } finally {
-      this.busy = false;
+        editor.subject = template?.subject ?? '';
+        editor.body = template?.body ?? '';
+        editor.loaded = this.editorText;
     }
-  }
 
-  async resetAuto() {
-    const editor = this.editor;
-    if (!editor) return;
-    const ok = await this.notify.confirm({
-      title: `Rétablir le texte d'origine ?`,
-      message: `Votre version de « ${editor.name} » sera supprimée.`,
-      confirmLabel: 'Rétablir',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      const { data } = checkResponse(await this.prospectService.resetTemplate(editor.id));
-      editor.subject = data.subject;
-      editor.body = data.body;
-      editor.custom = false;
-      this.clean = this.content;
-      this.notify.success("Le texte d'origine est rétabli.");
-      await this.loadTemplates();
-    } catch {
-      this.notify.error("Le texte n'a pas pu être rétabli. Réessayez dans un instant.");
+    /** Ajoute une variable à l'endroit du curseur */
+    insertPlaceholder(placeholder: string, area: HTMLTextAreaElement) {
+        if (!this.editor) return;
+        const { selectionStart: start, selectionEnd: end } = area;
+        this.editor.body = this.editor.body.slice(0, start) + placeholder + this.editor.body.slice(end);
+        setTimeout(() => {
+            area.focus();
+            area.setSelectionRange(start + placeholder.length, start + placeholder.length);
+        });
     }
-  }
 
-  async deleteSaved() {
-    const editor = this.editor;
-    if (!editor) return;
-    const ok = await this.notify.confirm({
-      title: 'Supprimer ce modèle ?',
-      message: 'Les e-mails déjà envoyés ne changent pas. Cette action est définitive.',
-      confirmLabel: 'Supprimer',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      checkResponse(await this.prospectService.deleteSavedTemplate(editor.id));
-    } catch {
-      this.notify.error("Le modèle n'a pas pu être supprimé. Réessayez dans un instant.");
-      return;
+    private valueOf(placeholder: string): string {
+        const p = this.editor?.prospect;
+        const values: Record<string, string> = {
+            '{prenom}': p?.prenom, '{nom}': p?.nom, '{societe}': p?.societe, '{titre}': p?.titre_chanson, '{lien}': p?.lien_musique
+        };
+        return values[placeholder] ?? '';
     }
-    this.notify.success('Le modèle a été supprimé.');
-    this.leave();
-    await this.loadTemplates();
-  }
+
+    /** Texte tel que le contact le recevra */
+    preview(text: string): string {
+        return this.placeholders.reduce((result, p) => result.split(p).join(this.valueOf(p)), text);
+    }
+
+    /** Variables utilisées alors que la fiche du contact ne les renseigne pas */
+    get emptyPlaceholders(): string[] {
+        return this.placeholders.filter(p => this.editorText.includes(p) && !this.valueOf(p).trim());
+    }
+
+    private checkEditor(): boolean {
+        if (this.editor?.subject.trim() && this.editor.body.trim()) return true;
+        this.notify.warning('Le sujet et le texte de l\'e-mail doivent être remplis.');
+        return false;
+    }
+
+    async sendCustomEmail() {
+        const editor = this.editor;
+        if (!editor?.prospect || this.loading || !this.checkEditor()) return;
+        const { prospect } = editor;
+        const missing = this.emptyPlaceholders;
+        const ok = await this.notify.confirm({
+            title: `Envoyer cet e-mail à ${prospect.prenom} ${prospect.nom} ?`,
+            message: `Il partira tout de suite à ${prospect.email}.`
+                + (missing.length ? `\nAttention, sa fiche ne renseigne pas : ${missing.join(', ')}. Ces mots seront vides.` : ''),
+            confirmLabel: 'Envoyer',
+        });
+        if (!ok) return;
+        this.loading = true;
+        try {
+            await this.prospectService.sendEmail(prospect.id, { subject: editor.subject.trim(), body: editor.body.trim() });
+            this.notify.success(`L'e-mail est parti à ${prospect.email}.`);
+            this.closePanels();
+        } catch {
+            this.notify.error('L\'e-mail n\'a pas pu être envoyé. Votre texte est toujours là : réessayez dans un instant.');
+        } finally {
+            this.loading = false;
+            this.loadProspects();
+        }
+    }
+
+    /** Enregistre le texte comme modèle : met à jour celui d'origine, ou en crée un nouveau */
+    async saveAsTemplate(update: boolean) {
+        const editor = this.editor;
+        if (!editor || this.templateLoading || !this.checkEditor()) return;
+        const name = editor.name.trim();
+        if (!name) {
+            this.notify.warning('Donnez un nom au modèle pour le retrouver.');
+            return;
+        }
+        const data = { name, subject: editor.subject.trim(), body: editor.body.trim() };
+        this.templateLoading = true;
+        try {
+            const saved = (update && editor.template
+                ? await this.prospectService.updateSavedTemplate(editor.template.id, data)
+                : await this.prospectService.createSavedTemplate(data)).data;
+            await this.loadSavedTemplates();
+            this.notify.success(`Le modèle « ${saved.name} » est enregistré.`);
+            if (!editor.prospect) {
+                this.closePanels();
+                this.showSaved = true;
+                return;
+            }
+            // E-mail en cours : on reste dessus, rattaché au modèle enregistré
+            editor.template = saved;
+            editor.source = `saved:${saved.id}`;
+            editor.naming = false;
+            editor.loaded = this.editorText;
+        } catch {
+            this.notify.error('Le modèle n\'a pas pu être enregistré. Réessayez dans un instant.');
+        } finally {
+            this.templateLoading = false;
+        }
+    }
+
+    async deleteSaved(template: SavedTemplate) {
+        const ok = await this.notify.confirm({
+            title: `Supprimer le modèle « ${template.name} » ?`,
+            message: 'Les e-mails déjà envoyés ne changent pas. Cette action est définitive.',
+            confirmLabel: 'Supprimer',
+            danger: true,
+        });
+        if (!ok) return;
+        try {
+            await this.prospectService.deleteSavedTemplate(template.id);
+            this.notify.success('Le modèle a été supprimé.');
+        } catch {
+            this.notify.error('Le modèle n\'a pas pu être supprimé. Réessayez dans un instant.');
+        }
+        this.loadSavedTemplates();
+    }
+
+    async toggleTemplates() {
+        if (this.showTemplates) {
+            this.showTemplates = false;
+            return;
+        }
+        if (!(await this.canDropText())) return;
+        this.closePanels();
+        this.templateLoading = true;
+        this.prospectService.listTemplates()
+            .then(r => {
+                this.templates = r.data;
+                this.showTemplates = true;
+                this.selectTemplate(this.selectedTemplateKey || this.templates[0]?.key);
+            })
+            .catch(() => this.notify.error('Les modèles d\'emails n\'ont pas pu être chargés. Réessayez dans un instant.'))
+            .finally(() => this.templateLoading = false);
+    }
+
+    selectTemplate(key: string) {
+        const template = this.templates.find(t => t.key === key);
+        if (!template) return;
+        this.selectedTemplateKey = key;
+        this.templateForm = { subject: template.subject, body: template.body };
+    }
+
+    get selectedTemplate() {
+        return this.templates.find(t => t.key === this.selectedTemplateKey);
+    }
+
+    saveTemplate() {
+        if (!this.templateForm.subject.trim() || !this.templateForm.body.trim()) {
+            this.notify.warning('Le sujet et le contenu de l\'email doivent être remplis.');
+            return;
+        }
+        this.templateLoading = true;
+        this.prospectService.updateTemplate(this.selectedTemplateKey, {
+            subject: this.templateForm.subject.trim(),
+            body: this.templateForm.body.trim()
+        })
+            .then(() => {
+                const template = this.selectedTemplate;
+                if (template) {
+                    template.subject = this.templateForm.subject.trim();
+                    template.body = this.templateForm.body.trim();
+                    template.custom = true;
+                }
+                this.notify.success('Les prochains envois utiliseront ce texte.', { title: 'Modèle enregistré' });
+            })
+            .catch(() => this.notify.error('Le modèle n\'a pas pu être enregistré. Réessayez dans un instant.'))
+            .finally(() => this.templateLoading = false);
+    }
+
+    async resetTemplate() {
+        const template = this.selectedTemplate;
+        if (!template) return;
+        const ok = await this.notify.confirm({
+            title: `Rétablir le texte par défaut pour « ${template.label} » ?`,
+            message: 'Votre version personnalisée sera supprimée.',
+            confirmLabel: 'Rétablir',
+            danger: true,
+        });
+        if (!ok) return;
+        this.templateLoading = true;
+        this.prospectService.resetTemplate(this.selectedTemplateKey)
+            .then(r => {
+                template.subject = r.data.subject;
+                template.body = r.data.body;
+                template.custom = false;
+                this.templateForm = { subject: r.data.subject, body: r.data.body };
+                this.notify.success('Le texte par défaut est rétabli.');
+            })
+            .catch(() => this.notify.error('Le modèle n\'a pas pu être rétabli. Réessayez dans un instant.'))
+            .finally(() => this.templateLoading = false);
+    }
+
+    toggleHistory(prospect: any) {
+        this.expandedId = this.expandedId === prospect.id ? null : prospect.id;
+    }
+
+    lastSent(prospect: any): string {
+        const history = prospect.history ?? [];
+        if (!history.length) return '—';
+        const last = history[history.length - 1];
+        return this.formatDate(last.sentAt);
+    }
+
+    formatDate(timestamp: any): string {
+        if (!timestamp) return '—';
+        // L'API renvoie des dates ISO ; l'ancien format Firestore reste accepté.
+        const seconds = timestamp._seconds ?? timestamp.seconds;
+        const date = seconds !== undefined ? new Date(seconds * 1000) : new Date(timestamp);
+        if (Number.isNaN(date.getTime())) return '—';
+        return date.toLocaleDateString('fr-FR');
+    }
+
+    async getBackground() {
+        this.categoryService.getBackgroundImg().then(r => { this.picturebackground = r.data[0]?.picture });
+    }
 }

@@ -1,8 +1,8 @@
 // Fiche chanson (music-view) : styles globaux pour ne pas dépasser le budget
 // de 4 Ko par composant.
-$song-light: if(isDarkMode(), #8f7be4, #5b3fc4);
+$song-light: if(isDarkMode(), #8f7be4, #6a4fd0);
 $song-soft: rgba(84, 56, 209, 0.16);
-$song-muted: var(--cr-muted);
+$song-muted: rgba(var(--cr-ink-rgb), 0.55);
 $song-line: 1px solid rgba(var(--cr-ink-rgb), 0.07);
 $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
 

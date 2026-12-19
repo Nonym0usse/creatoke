@@ -1,34 +1,19 @@
 // src/app/modules/.../add-song/add-song.component.ts
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { SongService } from '../../../../core/services/api/song.service';
 import { CategoryService } from '../../../../core/services/api/category.service';
 import { Subscription } from 'rxjs';
 import { UploadService } from '../../../../core/utils/upload';
-import slug from 'slug';
+import * as slug from 'slug';
 import { DomSanitizer, SafeUrl, Title } from '@angular/platform-browser';
 import { NotifyService } from '../../../../core/services/global/notify.service';
-import {
-  DEFAULT_SECTIONS,
-  Section,
-  SectionService,
-} from '../../../../core/services/api/section.service';
+import { DEFAULT_SECTIONS, Section, SectionService } from '../../../../core/services/api/section.service';
 
 import {
-  CREATOKE_OFFERS,
-  CategoryChoice,
-  MAX_UPLOAD_MB,
-  MEDIA_BLOCKS,
-  MediaBlock,
-  Offer,
-  SONG_OFFERS,
-  blockVisible,
-  toChoices,
-  spotifyEmbed,
-  spotifyOk,
-  youtubeId,
-  youtubePreview,
+  CREATOKE_OFFERS, CategoryChoice, MAX_UPLOAD_MB, MEDIA_BLOCKS, MediaBlock, Offer, SONG_OFFERS,
+  blockVisible, toChoices, spotifyEmbed, spotifyOk, youtubeId, youtubePreview,
 } from '../song-form';
 
 type UrlMap = Record<string, string>;
@@ -37,12 +22,10 @@ type NumMap = Record<string, number>;
 @Component({
   selector: 'app-add-song',
   templateUrl: './add-song.component.html',
-  styleUrls: ['../song-form.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  styleUrls: ['../song-form.scss']
 })
 export class AddSongComponent implements OnInit, OnDestroy {
-  musicForm: UntypedFormGroup;
+  musicForm: FormGroup;
   progress: NumMap = {};
   downloadUrls: UrlMap = {};
   fileNames: Record<string, string> = {};
@@ -72,7 +55,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
 
   constructor(
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     private router: Router,
     private categoryService: CategoryService,
     private songService: SongService,
@@ -110,19 +93,17 @@ export class AddSongComponent implements OnInit, OnDestroy {
       isPremiumCreatoke: ['non'],
       isHeartStroke: ['non'],
       message: [''],
-    }) as UntypedFormGroup;
+    }) as FormGroup;
   }
 
   ngOnInit(): void {
     // Rubriques lues dans l'API (une rubrique créée depuis l'assistant apparaît ici).
-    this.subs.add(
-      this.sectionService.sections$.subscribe((sections) => {
-        this.sections = sections;
-        this.categories = toChoices(sections);
-      })
-    );
+    this.subs.add(this.sectionService.sections$.subscribe((sections) => {
+      this.sections = sections;
+      this.categories = toChoices(sections);
+    }));
     this.docTitle.setTitle('Créatoke | Ajouter une chanson');
-    this.categoryService.getBackgroundImg().then((r) => {
+    this.categoryService.getBackgroundImg().then(r => {
       this.picturebackground = r.data?.[0]?.picture;
     });
   }
@@ -130,11 +111,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.unsubscribe();
     Object.values(this.audioMap).forEach((a) => {
-      try {
-        a.pause();
-      } catch {
-        /* ignore */
-      }
+      try { a.pause(); } catch { /* ignore */ }
     });
   }
 
@@ -160,11 +137,8 @@ export class AddSongComponent implements OnInit, OnDestroy {
   }
 
   blocksOf(group: 'chanson' | 'creatoke'): MediaBlock[] {
-    return this.cached(
-      'blocks-' + group,
-      this.category + '|' + this.value('exclu') + '|' + Number(Boolean(this.section?.has_creatoke)),
-      () => this.mediaBlocks.filter((b) => b.group === group && this.showBlock(b))
-    );
+    return this.cached('blocks-' + group, this.category + '|' + this.value('exclu') + '|' + Number(Boolean(this.section?.has_creatoke)),
+      () => this.mediaBlocks.filter((b) => b.group === group && this.showBlock(b)));
   }
 
   // ---- Raccourcis pour le gabarit ----
@@ -231,13 +205,8 @@ export class AddSongComponent implements OnInit, OnDestroy {
 
   /** Offres affichées sans leur fichier : le client paierait sans rien recevoir. */
   get offersMissingFile(): Offer[] {
-    const key = [
-      this.isExclu,
-      this.category,
-      ...[...this.songOffers, ...this.creatokeOffers].map(
-        (o) => this.value(o.show) + (this.downloadUrls[o.file] ? 1 : 0)
-      ),
-    ].join('|');
+    const key = [this.isExclu, this.category, ...[...this.songOffers, ...this.creatokeOffers]
+      .map((o) => this.value(o.show) + (this.downloadUrls[o.file] ? 1 : 0))].join('|');
     return this.cached('offers', key, () => this.computeOffersMissingFile());
   }
 
@@ -256,14 +225,10 @@ export class AddSongComponent implements OnInit, OnDestroy {
 
   private computeMissing(): { label: string; step: string }[] {
     const list: { label: string; step: string }[] = [];
-    if (!this.filled('category'))
-      list.push({ label: 'Choisir une catégorie (étape 1)', step: 'step-category' });
-    if (!this.filled('title'))
-      list.push({ label: 'Écrire le titre de la chanson (étape 2)', step: 'step-info' });
-    if (!this.filled('artist'))
-      list.push({ label: "Écrire le nom de l'artiste (étape 2)", step: 'step-info' });
-    if (!this.filled('description'))
-      list.push({ label: 'Écrire la description (étape 5)', step: 'step-texts' });
+    if (!this.filled('category')) list.push({ label: 'Choisir une catégorie (étape 1)', step: 'step-category' });
+    if (!this.filled('title')) list.push({ label: 'Écrire le titre de la chanson (étape 2)', step: 'step-info' });
+    if (!this.filled('artist')) list.push({ label: 'Écrire le nom de l\'artiste (étape 2)', step: 'step-info' });
+    if (!this.filled('description')) list.push({ label: 'Écrire la description (étape 5)', step: 'step-texts' });
     return list;
   }
 
@@ -282,10 +247,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
   togglePlay(key: string) {
     if (this.playingMap[key]) {
       const audio = this.audioMap[key];
-      if (audio) {
-        audio.pause();
-        audio.currentTime = 0;
-      }
+      if (audio) { audio.pause(); audio.currentTime = 0; }
       this.playingMap[key] = false;
       return;
     }
@@ -299,8 +261,8 @@ export class AddSongComponent implements OnInit, OnDestroy {
     const audio = new Audio(url);
     this.audioMap[key] = audio;
     this.playingMap[key] = true;
-    audio.play().catch(() => (this.playingMap[key] = false));
-    audio.onended = () => (this.playingMap[key] = false);
+    audio.play().catch(() => this.playingMap[key] = false);
+    audio.onended = () => this.playingMap[key] = false;
   }
 
   onFileSelected(event: Event, fileType: string) {
@@ -308,9 +270,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      this.notify.warning(
-        `Ce fichier est trop lourd (${Math.round(file.size / 1024 / 1024)} Mo). La limite est de ${MAX_UPLOAD_MB} Mo.`
-      );
+      this.notify.warning(`Ce fichier est trop lourd (${Math.round(file.size / 1024 / 1024)} Mo). La limite est de ${MAX_UPLOAD_MB} Mo.`);
       input.value = '';
       return;
     }
@@ -322,32 +282,26 @@ export class AddSongComponent implements OnInit, OnDestroy {
     const { progress$, downloadUrl$ } = this.uploader.startUpload(file, fileType, 'songs');
 
     // Maj de la progression
-    this.subs.add(
-      progress$.subscribe((p) => {
-        this.progress[fileType] = p;
-      })
-    );
+    this.subs.add(progress$.subscribe(p => {
+      this.progress[fileType] = p;
+    }));
 
-    this.subs.add(
-      downloadUrl$.subscribe({
-        next: (url) => {
-          this.downloadUrls[fileType] = url;
-          const patch: Partial<Record<string, string>> = {};
-          patch[fileType] = url; // si les noms de fileType == noms de champs
-          this.musicForm.patchValue(patch);
-          this.activeUploads--;
-        },
-        error: (err) => {
-          console.error('Upload error:', err);
-          this.activeUploads--;
-          delete this.progress[fileType];
-          delete this.fileNames[fileType];
-          this.notify.error(
-            `L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et choisissez le fichier à nouveau.`
-          );
-        },
-      })
-    );
+    this.subs.add(downloadUrl$.subscribe({
+      next: (url) => {
+        this.downloadUrls[fileType] = url;
+        const patch: Partial<Record<string, string>> = {};
+        patch[fileType] = url; // si les noms de fileType == noms de champs
+        this.musicForm.patchValue(patch);
+        this.activeUploads--;
+      },
+      error: (err) => {
+        console.error('Upload error:', err);
+        this.activeUploads--;
+        delete this.progress[fileType];
+        delete this.fileNames[fileType];
+        this.notify.error(`L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et choisissez le fichier à nouveau.`);
+      },
+    }));
     // Le fichier audio sert de source à la génération IA (pas l'image).
     if (fileType !== 'image') {
       this.songFile = file;
@@ -379,7 +333,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
     const dd = String(now.getDate()).padStart(2, '0');
     const created_at = `${yyyy}-${mm}-${dd}`;
     const ensureValue = (v: unknown, fallback = 'vide') =>
-      v === null || v === undefined || v === '' ? fallback : v;
+      (v === null || v === undefined || v === '') ? fallback : v;
 
     const payload = {
       ...raw,
@@ -410,26 +364,18 @@ export class AddSongComponent implements OnInit, OnDestroy {
 
   async addMusic(): Promise<void> {
     if (!this.musicForm.valid) {
-      this.notify.warning(
-        'Il manque des informations obligatoires : regardez la liste en bas de la page.'
-      );
+      this.notify.warning('Il manque des informations obligatoires : regardez la liste en bas de la page.');
       return;
     }
     this.isLoading = true;
     const payload = this.buildPayload();
     try {
       await this.songService.createSong(payload);
-      this.notify.success(
-        'La chanson est en ligne. Vous la retrouvez dans la liste des chansons.',
-        { title: 'Chanson publiée' }
-      );
+      this.notify.success('La chanson est en ligne. Vous la retrouvez dans la liste des chansons.', { title: 'Chanson publiée' });
       this.router.navigate(['/manage']);
     } catch (error) {
       console.error('Error creating song:', error);
-      this.notify.error(
-        "La chanson n'a pas pu être enregistrée. Vos informations sont toujours là : réessayez dans un instant.",
-        { title: 'Publication impossible' }
-      );
+      this.notify.error('La chanson n\'a pas pu être enregistrée. Vos informations sont toujours là : réessayez dans un instant.', { title: 'Publication impossible' });
     } finally {
       this.isLoading = false;
     }
@@ -437,9 +383,7 @@ export class AddSongComponent implements OnInit, OnDestroy {
 
   generateContentWithIA(action: string) {
     if (!this.songFile) {
-      this.notify.info(
-        "Ajoutez d'abord un fichier audio à l'étape 3 : l'IA s'en sert pour travailler."
-      );
+      this.notify.info('Ajoutez d\'abord un fichier audio à l\'étape 3 : l\'IA s\'en sert pour travailler.');
       return;
     }
 
@@ -447,28 +391,24 @@ export class AddSongComponent implements OnInit, OnDestroy {
     const payload = { file: this.songFile, prompt, isImage: action === 'image' ? true : false };
     this.isLoading = true;
 
-    this.songService
-      .generateSongWithIA(payload)
-      .then((res) => {
-        if (action === 'image') {
-          this.generatedImageFile = new File([res], 'generated-image.png', {
-            type: 'image/png',
-          });
+    this.songService.generateSongWithIA(payload).then((res) => {
+      if (action === 'image') {
+        this.generatedImageFile = new File([res], 'generated-image.png', {
+          type: 'image/png'
+        });
 
-          const objectUrl = URL.createObjectURL(this.generatedImageFile);
-          this.generatedImagePreview = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
-          this.showImageModal = true;
-        } else {
-          this.musicForm.patchValue({ [action]: res });
-        }
-      })
-      .catch((err) => {
-        console.error(err);
-        this.notify.error("L'IA n'a pas réussi cette fois-ci. Réessayez dans un instant.");
-      })
-      .finally(() => {
-        this.isLoading = false;
-      });
+        const objectUrl = URL.createObjectURL(this.generatedImageFile);
+        this.generatedImagePreview = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+        this.showImageModal = true;
+      } else {
+        this.musicForm.patchValue({ [action]: res });
+      }
+    }).catch((err) => {
+      console.error(err);
+      this.notify.error('L\'IA n\'a pas réussi cette fois-ci. Réessayez dans un instant.');
+    }).finally(() => {
+      this.isLoading = false;
+    });
   }
 
   generatePrompt(action): string {
@@ -500,17 +440,10 @@ export class AddSongComponent implements OnInit, OnDestroy {
   }
 
   acceptImage(): void {
-    this.onFileSelected(
-      { target: { files: [this.generatedImageFile] } } as unknown as Event,
-      'image'
-    );
+    this.onFileSelected({ target: { files: [this.generatedImageFile] } } as unknown as Event, 'image');
     this.showImageModal = false;
   }
 
-  openModal() {
-    this.display = 'block';
-  }
-  onCloseHandled() {
-    this.display = 'none';
-  }
+  openModal() { this.display = 'block'; }
+  onCloseHandled() { this.display = 'none'; }
 }

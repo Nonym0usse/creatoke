@@ -1,895 +1,627 @@
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
 <div class="under-hero container">
-  <div class="section">
-    <!-- Styles partagés : scss/framework/_legal.scss -->
-    <div class="legal">
-      <header class="card legal__header">
-        <span class="legal__eyebrow"><i class="ri-book-open-line"></i> Administration</span>
-        <h1 class="legal__title">Guide <span class="text-primary">d'administration</span></h1>
-        <p class="legal__intro">
-          Tout ce qu'il faut savoir pour gérer Créatoké au quotidien : ajouter et modifier des
-          chansons, régler les prix et les licences, suivre les ventes et relancer les éditeurs.
-        </p>
-        <a class="legal__more" routerLink="/aide"
-          ><i class="ri-question-line"></i> Voir l'aide destinée aux clients</a
-        >
-      </header>
+    <div class="section">
+        <!-- Styles partagés : scss/framework/_legal.scss -->
+        <div class="legal">
 
-      <div class="legal__layout">
-        <nav class="legal__toc" aria-label="Sommaire">
-          <p class="legal__toc-title">Sommaire</p>
-          @for (entry of toc; track entry) {
-            <button type="button" class="legal__toc-link" (click)="scrollTo(entry.id)">
-              <i [class]="entry.icon"></i><span>{{ entry.label }}</span>
-            </button>
-          }
-        </nav>
+            <header class="card legal__header">
+                <span class="legal__eyebrow"><i class="ri-book-open-line"></i> Administration</span>
+                <h1 class="legal__title">Guide <span class="text-primary">d'administration</span></h1>
+                <p class="legal__intro">
+                    Tout ce qu'il faut savoir pour gérer Créatoké au quotidien : ajouter et modifier des chansons,
+                    régler les prix et les licences, suivre les ventes et relancer les éditeurs.
+                </p>
+                <a class="legal__more" routerLink="/aide"><i class="ri-question-line"></i> Voir l'aide destinée aux
+                    clients</a>
+            </header>
 
-        <div class="legal__content">
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="connexion">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-login-box-line"></i></span>
-              <h2>Connexion et compte</h2>
+            <div class="legal__layout">
+
+                <nav class="legal__toc" aria-label="Sommaire">
+                    <p class="legal__toc-title">Sommaire</p>
+                    <button type="button" *ngFor="let entry of toc" class="legal__toc-link" (click)="scrollTo(entry.id)">
+                        <i [class]="entry.icon"></i><span>{{ entry.label }}</span>
+                    </button>
+                </nav>
+
+                <div class="legal__content">
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="connexion">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-login-box-line"></i></span>
+                            <h2>Connexion et compte</h2>
+                        </div>
+                        <h3>Se connecter</h3>
+                        <ol class="legal__steps">
+                            <li>Ouvrez la page <code>/login</code> du site (« Espace Admin »).</li>
+                            <li>Saisissez votre <strong>adresse e-mail</strong> et votre <strong>mot de passe</strong>,
+                                puis cliquez sur <strong>« Connexion »</strong>.</li>
+                            <li>Vous revenez sur l'accueil : le menu <strong>« Admin »</strong> apparaît en haut à droite.
+                            </li>
+                        </ol>
+                        <p>La session reste ouverte <strong>7 jours</strong> sur cet appareil et se prolonge
+                            automatiquement tant que vous utilisez l'administration. En navigation privée, elle
+                            s'arrête à la fermeture de l'onglet.</p>
+                        <h3>Messages possibles</h3>
+                        <ul class="legal__bullets">
+                            <li><strong>« Email ou mot de passe incorrect. »</strong> : vérifiez la saisie (les
+                                majuscules comptent dans le mot de passe).</li>
+                            <li><strong>« Trop de tentatives. Réessayez dans 15 minutes. »</strong> : après 10 essais
+                                ratés, la connexion est bloquée 15 minutes par sécurité.</li>
+                            <li><strong>« Connexion impossible. Réessayez plus tard. »</strong> : le serveur ne répond
+                                pas ; réessayez dans quelques minutes.</li>
+                        </ul>
+                        <h3>Se déconnecter</h3>
+                        <p>Menu <strong>« Admin »</strong> → <strong>« Déconnexion »</strong>. Pensez-y sur un
+                            ordinateur partagé.</p>
+                        <h3>Mot de passe oublié ou à changer</h3>
+                        <ol class="legal__steps">
+                            <li>Sur la page de connexion, cliquez sur <strong>« Mot de passe oublié ? »</strong>.</li>
+                            <li>Saisissez l'adresse e-mail de votre compte, puis <strong>« Recevoir le lien »</strong>.</li>
+                            <li>Ouvrez l'e-mail « Créatoké : réinitialisation de votre mot de passe » (pensez aux
+                                courriers indésirables) et cliquez sur <strong>« Choisir un nouveau mot de passe »</strong>.
+                                Le lien est valable <strong>une heure</strong> et ne sert qu'une fois.</li>
+                            <li>Saisissez le nouveau mot de passe deux fois (<strong>10 caractères minimum</strong>), puis
+                                <strong>« Enregistrer le mot de passe »</strong>, et connectez-vous.</li>
+                        </ol>
+                        <p>Le même chemin sert à changer un mot de passe que vous connaissez. Après le changement,
+                            toutes les sessions ouvertes sont fermées, y compris le connecteur de l'assistant IA
+                            (ChatGPT, Claude) : reconnectez-le. Un e-mail confirme chaque changement ; si vous n'en êtes
+                            pas à l'origine, refaites aussitôt une demande et prévenez la personne qui gère le site.</p>
+                        <p>Pour créer un compte administrateur supplémentaire, adressez-vous à la personne qui gère
+                            l'hébergement.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="menu">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-menu-line"></i></span>
+                            <h2>Le menu Admin</h2>
+                        </div>
+                        <p>Une fois connecté, cliquez sur <strong>« Admin »</strong> en haut à droite. Les outils sont
+                            regroupés en quatre rubriques :</p>
+                        <div class="legal__table-wrap">
+                            <table class="legal__table">
+                                <thead>
+                                    <tr><th>Rubrique</th><th>Entrées</th><th>À quoi ça sert</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Catalogue</td><td>Ajouter une musique, Chansons, Licences</td><td>Publier,
+                                            modifier et supprimer les titres ; textes des licences et contrats.</td></tr>
+                                    <tr><td>Site</td><td>Texte d'accueil, Image de fond</td><td>Le texte « A propos » de
+                                            l'accueil et la photo en haut de toutes les pages.</td></tr>
+                                    <tr><td>Relations</td><td>Commentaires, Contacts</td><td>Supprimer des avis ;
+                                            prospection des éditeurs avec relances automatiques.</td></tr>
+                                    <tr><td>Outils</td><td>Statistiques, Publier une vidéo</td><td>Ventes de l'année ;
+                                            publication d'une vidéo sur les réseaux sociaux.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Le menu de gauche reste celui des visiteurs : il permet de vérifier le site tel qu'ils le
+                            voient.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="ajouter">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-upload-cloud-line"></i></span>
+                            <h2>Ajouter une chanson</h2>
+                        </div>
+                        <p>Menu <strong>Admin → Catalogue → « Ajouter une musique »</strong>. La page se remplit de
+                            haut en bas, en étapes numérotées ; le numéro d'une étape devient une <strong>coche
+                                verte</strong> quand elle est complète. Les champs marqués <strong>obligatoire</strong>
+                            doivent être remplis, les autres peuvent attendre « Modifier ». Rien n'est publié avant le
+                            bouton <strong>« Publier la chanson »</strong>, tout en bas.</p>
+
+                        <h3>1. Où publier la chanson ?</h3>
+                        <p>Cliquez sur la case de la catégorie. Les étapes suivantes n'apparaissent qu'après ce choix,
+                            et elles s'adaptent à la catégorie (pas de créatoké pour les instrumentaux, la musique de
+                            contenus et les virgules sonores, pas de paroles pour les instrumentaux et la musique de
+                            contenus).</p>
+
+                        <h3>2. Présentez la chanson</h3>
+                        <ol class="legal__steps">
+                            <li><strong>« Titre de la chanson »</strong> : il sera enregistré en MAJUSCULES et sert à
+                                fabriquer l'adresse de la fiche (ex. « Ma chanson » → <code>/song/…/ma-chanson</code>).
+                            </li>
+                            <li><strong>« Artiste »</strong> : affiché comme « Interprète » sur la fiche.</li>
+                            <li><strong>« La chanson est-elle une exclusivité ? »</strong> : « Non » est choisi
+                                d'office. « Oui » signifie que la chanson est sous contrat avec un distributeur : elle
+                                n'est pas vendue sur Créatoké, seul son créatoké l'est, et un message explique pourquoi
+                                aux visiteurs (étape 5).</li>
+                            <li><strong>« La mettre en avant comme coup de cœur ? »</strong> : « Oui » l'affiche dans le
+                                carrousel « Nos coups de cœur » de l'accueil.</li>
+                        </ol>
+                        <div class="legal__callout">
+                            <i class="ri-lightbulb-line"></i>
+                            <div>Deux chansons ne doivent pas avoir le même titre : elles auraient la même adresse, et
+                                la fiche afficherait toujours la première. Changer le titre plus tard ne change pas
+                                l'adresse de la fiche.</div>
+                        </div>
+
+                        <h3>3. Ajoutez les fichiers audio</h3>
+                        <p>Les fichiers sont rangés en deux groupes, <strong>« La chanson »</strong> et <strong>« Le
+                                créatoké »</strong>. Cliquez sur une case (ou faites-y glisser le fichier) : l'envoi
+                            démarre aussitôt, avec une barre de progression, puis une coche verte et un bouton
+                            « Écouter » pour vérifier, et un bouton « Retirer » si vous vous êtes trompé de fichier. Le
+                            format attendu (MP3 ou WAV) est écrit sur chaque case.
+                            Jusqu'à 500 Mo par fichier.</p>
+                        <div class="legal__table-wrap">
+                            <table class="legal__table">
+                                <thead>
+                                    <tr><th>Case</th><th>Format</th><th>Sert à</th><th>Absente si…</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>La chanson — Pour l'écouter sur le site</td><td>MP3</td><td>l'écoute sur le
+                                            site (« Écouter la chanson », lecteur du bas)</td><td>exclusivité = Oui</td>
+                                    </tr>
+                                    <tr><td>La chanson — Fichier vendu, licence de base</td><td>MP3</td><td>le fichier
+                                            livré avec la licence de base</td><td>exclusivité = Oui</td></tr>
+                                    <tr><td>La chanson — Fichier vendu, licence premium</td><td>WAV</td><td>le fichier
+                                            livré avec la licence premium</td><td>—</td></tr>
+                                    <tr><td>Le créatoké — Pour l'écouter sur le site</td><td>MP3</td><td>l'écoute du
+                                            créatoké sur la fiche</td><td>instrumentaux, musique de contenus, virgules
+                                            sonores</td></tr>
+                                    <tr><td>Le créatoké — Fichier vendu, licence de base</td><td>MP3</td><td>le fichier
+                                            livré avec la licence de base créatoké</td><td>instrumentaux, musique de
+                                            contenus, virgules sonores</td></tr>
+                                    <tr><td>Le créatoké — Fichier vendu, licence premium</td><td>WAV</td><td>le fichier
+                                            livré avec la licence premium créatoké</td><td>instrumentaux, musique de
+                                            contenus, virgules sonores</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h3>4. Choisissez la pochette</h3>
+                        <p>« Choisir une image sur l'ordinateur » : l'image est réduite automatiquement (800 × 600 px
+                            maximum) puis envoyée. Sans image, une image générique est utilisée. Préférez une image
+                            <strong>carrée</strong>, c'est le format des pochettes du site.</p>
+
+                        <h3>5. Écrivez les textes</h3>
+                        <ul class="legal__bullets">
+                            <li><strong>Description</strong> (obligatoire) : le texte de présentation sous le titre.</li>
+                            <li><strong>Paroles</strong> : affichées par le bouton « Voir les paroles » sur la fiche.</li>
+                            <li><strong>Message pour les visiteurs</strong> : seulement pour une exclusivité, le texte
+                                affiché à la place des offres de la chanson (ex. « Cette chanson est disponible sur les
+                                plateformes ; vous pouvez acheter son créatoké ci-dessous »). À remplir obligatoirement
+                                dans ce cas.</li>
+                        </ul>
+                        <h3>L'IA</h3>
+                        <p>Les boutons <strong>« ✨ … avec l'IA »</strong> (description, paroles, pochette) analysent le
+                            <strong>dernier fichier audio ajouté</strong> : ils restent grisés tant qu'aucun fichier
+                            audio n'est ajouté. Le texte proposé <strong>remplace</strong> le contenu du champ : relisez-le
+                            toujours. Pour la pochette, une prévisualisation propose « ✓ Utiliser cette image » ou
+                            « ↻ En proposer une autre ». L'IA n'est disponible que sur cette page, pas dans « Modifier ».
+                        </p>
+
+                        <h3>6. Vidéo YouTube et titre Spotify</h3>
+                        <p>Collez simplement le lien copié depuis YouTube (bouton <strong>Partager → Copier</strong>) ou
+                            Spotify (<strong>Partager → Copier le lien du titre</strong>) : le site garde lui-même ce
+                            qu'il faut. « Vidéo reconnue » / « Titre Spotify reconnu » confirme que le lien est bon.</p>
+
+                        <h3>7. Fixez les prix</h3>
+                        <p>Pour chaque offre, répondez à <strong>« Proposer cette offre ? »</strong>, puis écrivez le
+                            prix. Si le fichier de l'offre manque à l'étape 3, un avertissement le signale. Voir aussi
+                            <a role="button" (click)="scrollTo('prix')">Prix et licences affichées</a>.</p>
+                        <div class="legal__callout legal__callout--warn">
+                            <i class="ri-error-warning-line"></i>
+                            <div><strong>Chaque licence proposée doit avoir son fichier.</strong> Si, par exemple, la
+                                licence premium est proposée sans fichier WAV, le client paie mais reçoit un lien qui ne
+                                fonctionne pas.</div>
+                        </div>
+
+                        <h3>Vérifier et publier</h3>
+                        <ol class="legal__steps">
+                            <li>La dernière carte liste ce qui manque encore ; cliquez sur une ligne pour y aller.</li>
+                            <li>Le bouton <strong>« Publier la chanson »</strong> reste grisé tant qu'il manque une
+                                information obligatoire ou qu'un fichier est encore en cours d'envoi.</li>
+                            <li>Après la publication, un message « Chanson publiée » s'affiche en bas à droite et vous
+                                arrivez sur la liste des chansons.</li>
+                            <li>Ouvrez la fiche publique pour vérifier : écoute, prix, boutons d'achat.</li>
+                        </ol>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="modifier">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-edit-line"></i></span>
+                            <h2>Modifier ou supprimer une chanson</h2>
+                        </div>
+                        <p>Menu <strong>Admin → Catalogue → « Chansons »</strong> (page « Mes chansons ») : tous les titres,
+                            avec leur pochette, leur rubrique, les prix des offres proposées et la date d'ajout.</p>
+                        <ul class="legal__bullets">
+                            <li><strong>Rechercher</strong> par titre ou interprète, <strong>filtrer</strong> par rubrique
+                                (le nombre de chansons est indiqué) et <strong>trier</strong> par date ou par titre.</li>
+                            <li>Badges : « Coup de cœur », « Exclusivité », et <strong>« Fichier manquant »</strong> quand
+                                une offre est proposée sans son fichier (un acheteur ne pourrait pas télécharger) : passez la
+                                souris dessus pour savoir lequel. Un bandeau en haut de la page compte ces chansons.</li>
+                            <li>Boutons de chaque ligne : la flèche ouvre la fiche publique, <strong>« Modifier »</strong>,
+                                et la corbeille pour supprimer.</li>
+                        </ul>
+                        <h3>Modifier</h3>
+                        <ul class="legal__bullets">
+                            <li>La page reprend les mêmes rubriques qu'à l'ajout, déjà remplies : changez seulement ce
+                                que vous voulez. Le lien « Voir la fiche sur le site » ouvre la fiche publique dans un
+                                nouvel onglet.</li>
+                            <li><strong>Fichiers audio</strong> : chaque case montre le fichier en place avec un bouton
+                                « Écouter ». « Remplacer par un autre fichier » envoie le nouveau (500 Mo maximum) ;
+                                « Retirer » enlève le fichier de la chanson (« Annuler, garder le fichier » le remet).
+                                Rien de cela n'est appliqué avant l'enregistrement. Pensez à ne plus proposer à la vente
+                                une offre dont vous retirez le fichier : la carte « Enregistrer » le signale.</li>
+                            <li><strong>Pochette</strong> : « Changer la pochette » remplace l'image.</li>
+                            <li><strong>Prix</strong> : un prix vide reste vide (l'offre affiche « — » et ne peut pas
+                                être achetée) ; écrivez 0 pour la rendre gratuite.</li>
+                            <li>Le bouton <strong>« Enregistrer les modifications »</strong> reste grisé tant que rien
+                                n'a changé ou qu'une information obligatoire manque. Après l'enregistrement, un message
+                                « Chanson modifiée » s'affiche en bas à droite.</li>
+                        </ul>
+                        <h3>Supprimer</h3>
+                        <p>Depuis la liste des chansons (bouton corbeille) ou en bas de la page « Modifier »
+                            (carte « Supprimer la chanson »). Une confirmation est demandée, puis la chanson est effacée <strong>avec ses
+                                fichiers</strong> (audio et image) du serveur, sauf ceux qu'une autre chanson utilise.
+                            <strong>C'est définitif.</strong> Les commentaires de la chanson ne sont pas supprimés.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="prix">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-price-tag-3-line"></i></span>
+                            <h2>Prix et licences affichées</h2>
+                        </div>
+                        <p>Chaque licence a deux réglages : <strong>« Afficher … »</strong> (Oui / Non) et son
+                            <strong>prix</strong> en euros.</p>
+                        <div class="legal__table-wrap">
+                            <table class="legal__table">
+                                <thead>
+                                    <tr><th>Prix saisi</th><th>Ce que voit le client</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Un montant (ex. 4)</td><td>« 4 € » et un bouton « Choisir » qui ouvre le
+                                            paiement PayPal.</td></tr>
+                                    <tr><td>0</td><td>« Gratuit » et un bouton « Télécharger » direct (ni vente, ni email,
+                                            ni facture).</td></tr>
+                                    <tr><td>Vide</td><td>« — » et aucun bouton : la licence n'est pas achetable.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <ul class="legal__bullets">
+                            <li><strong>Prix Chanson</strong> : licence de base (MP3) et premium (WAV) de la chanson.
+                                Section masquée pour une exclusivité dans « Chansons à chanter » / « cherche auteur ».</li>
+                            <li><strong>Prix créatoké</strong> : licence de base et premium du créatoké. Section absente
+                                pour les instrumentaux, la musique de contenus et les virgules sonores.</li>
+                            <li>La <strong>Licence pro et exclusivité</strong> (« À la carte », bouton « Contactez-nous »)
+                                est toujours affichée, sauf sur une exclusivité.</li>
+                        </ul>
+                        <p>Sur la fiche, quand une chanson a un créatoké, le client choisit la version avec le
+                            sélecteur « La chanson / Le créatoké » au-dessus des offres.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="licences">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-file-list-3-line"></i></span>
+                            <h2>Textes des licences et contrats</h2>
+                        </div>
+                        <p>Menu <strong>Admin → Catalogue → « Licences »</strong> : la liste de gauche regroupe les trois
+                            licences et les deux contrats ; cliquez sur un texte pour l'ouvrir dans l'éditeur. Un texte
+                            vide est signalé « Vide ».</p>
+                        <div class="legal__table-wrap">
+                            <table class="legal__table">
+                                <thead>
+                                    <tr><th>Texte</th><th>Où le texte apparaît</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Licence de base</td><td>« Ce qui est inclus » des offres Licence de base
+                                            (chanson et créatoké), sur toutes les fiches.</td></tr>
+                                    <tr><td>Licence premium</td><td>« Ce qui est inclus » des offres premium.</td></tr>
+                                    <tr><td>Licence pro et exclusivité</td><td>L'offre « Licence pro et exclusivité ».</td>
+                                    </tr>
+                                    <tr><td>Contrat MP3</td><td>Page publique « Contrats de licence », onglet MP3.</td></tr>
+                                    <tr><td>Contrat WAV</td><td>Même page, onglet WAV.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Un texte modifié est marqué d'une pastille orange et la barre du bas indique « modifié, non
+                            enregistré ». Cliquez sur <strong>« Enregistrer »</strong> (un message de confirmation
+                            s'affiche en bas à droite), ou sur <strong>« Annuler les modifications »</strong> pour revenir
+                            aux textes enregistrés. Seuls les textes modifiés sont enregistrés. Ces textes sont communs à
+                            toutes les chansons. Les visiteurs voient le nouveau texte au bout d'une minute environ.
+                        </p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="site">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-layout-line"></i></span>
+                            <h2>Texte d'accueil et image de fond</h2>
+                        </div>
+                        <h3>Texte d'accueil</h3>
+                        <ol class="legal__steps">
+                            <li>Menu <strong>Admin → Site → « Texte d'accueil »</strong>.</li>
+                            <li>Le texte actuel s'affiche dans l'éditeur ; la barre d'outils permet de mettre en gras,
+                                d'ajouter un titre, un lien ou une liste.</li>
+                            <li>Modifiez puis cliquez sur <strong>« Enregistrer »</strong> (un message de confirmation
+                                s'affiche en bas à droite).</li>
+                        </ol>
+                        <p>Il s'affiche sur l'accueil, dans la section « A propos de Creatoke ».</p>
+                        <h3>Image de fond</h3>
+                        <ol class="legal__steps">
+                            <li>Menu <strong>Admin → Site → « Image de fond »</strong>. La page montre l'image actuelle,
+                                telle qu'elle s'affiche sur ordinateur et sur téléphone.</li>
+                            <li>Cliquez sur <strong>« Choisir une image »</strong> (ou faites-la glisser) : l'envoi
+                                démarre, et la page vérifie l'image (taille, format en largeur, poids).</li>
+                            <li>Regardez l'<strong>aperçu avec la nouvelle image</strong>, puis cliquez sur
+                                <strong>« Utiliser cette image »</strong> et confirmez. « Annuler, garder l'image
+                                actuelle » abandonne sans rien changer.</li>
+                        </ol>
+                        <p>L'image s'affiche en bandeau en haut de toutes les pages et remplace l'ancienne, qui est
+                            supprimée. Choisissez une image large (paysage, 1920 pixels de large ou plus), avec le
+                            sujet au centre, et pas trop lourde (moins de 4 Mo) : elle n'est pas redimensionnée. Les
+                            visiteurs la voient changer au bout de quelques minutes.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="commentaires">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-chat-3-line"></i></span>
+                            <h2>Commentaires</h2>
+                        </div>
+                        <p>Les avis des visiteurs sont <strong>publiés immédiatement</strong> sous chaque fiche (pas de
+                            validation préalable). Menu <strong>Admin → Relations → « Commentaires »</strong> : la liste
+                            (pseudo, commentaire, nombre d'étoiles) avec un bouton « Supprimer » pour retirer un avis
+                            indésirable (suppression définitive après confirmation).</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="contacts">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-user-search-line"></i></span>
+                            <h2>Contacts éditeurs et relances automatiques</h2>
+                        </div>
+                        <p>Menu <strong>Admin → Relations → « Contacts »</strong>. Cet outil sert à présenter une
+                            musique à un éditeur (maison d'édition, label…) puis à le relancer automatiquement.</p>
+
+                        <h3>Ajouter un contact</h3>
+                        <ol class="legal__steps">
+                            <li>Cliquez sur <strong>« Ajouter un contact »</strong>.</li>
+                            <li>Renseignez au minimum un <strong>email</strong> et un <strong>nom ou prénom</strong>,
+                                puis la société.</li>
+                            <li>Choisissez la <strong>« Musique à présenter »</strong> : son lien sera inséré dans les
+                                emails.</li>
+                            <li><strong>« Enregistrer »</strong> : le contact apparaît avec le statut
+                                <strong>« Brouillon »</strong>. Aucun email n'est encore parti.</li>
+                        </ol>
+
+                        <h3>Démarrer la séquence</h3>
+                        <p>Cliquez sur <strong>« Envoyer présentation »</strong> (disponible une fois une musique
+                            associée) et confirmez : l'email de présentation part aussitôt (J0) et le statut passe à
+                            <strong>« Séquence en cours »</strong>. Les relances suivantes sont ensuite
+                            <strong>automatiques</strong>, chaque jour à 9h :</p>
+                        <div class="legal__timeline">
+                            <div><strong>J0</strong>Présentation (envoi manuel)</div>
+                            <div><strong>J+10</strong>1er rappel</div>
+                            <div><strong>J+30</strong>2e rappel</div>
+                            <div><strong>J+60</strong>3e et dernier rappel</div>
+                            <div><strong>J+90</strong>Clôture « En attente », sans email</div>
+                        </div>
+                        <div class="legal__callout">
+                            <i class="ri-lightbulb-line"></i>
+                            <div>Dès qu'un éditeur répond, cliquez sur <strong>« A répondu »</strong> : les relances
+                                s'arrêtent pour ce contact. Une séquence arrêtée ne peut pas être relancée.</div>
+                        </div>
+
+                        <h3>Statuts</h3>
+                        <div class="legal__table-wrap">
+                            <table class="legal__table">
+                                <tbody>
+                                    <tr><td>Brouillon</td><td>Contact créé, rien n'a été envoyé.</td></tr>
+                                    <tr><td>Séquence en cours</td><td>Présentation envoyée, relances programmées.</td></tr>
+                                    <tr><td>A répondu</td><td>Vous avez marqué la réponse : plus aucune relance.</td></tr>
+                                    <tr><td>En attente (J+90)</td><td>Séquence terminée sans réponse.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>« Historique » affiche chaque envoi avec sa date (un échec y apparaît en rouge et l'envoi est
+                            retenté le lendemain). « Modifier » et « Supprimer » gèrent la fiche du contact.</p>
+
+                        <h3>Écrire un e-mail personnalisé</h3>
+                        <ol class="legal__steps">
+                            <li>Sur la ligne du contact, cliquez sur <strong>« Écrire »</strong>.</li>
+                            <li>Écrivez votre message, ou choisissez un texte dans <strong>« Partir d'un modèle »</strong>
+                                puis adaptez-le. Un aperçu montre ce que le contact recevra.</li>
+                            <li>Cliquez sur <strong>« Envoyer »</strong> et confirmez. L'envoi apparaît dans l'historique
+                                du contact et ne change rien à ses relances automatiques.</li>
+                        </ol>
+                        <p>Pour réutiliser un texte, cliquez sur <strong>« Enregistrer comme nouveau modèle »</strong> et
+                            donnez-lui un nom. Le bouton <strong>« Mes modèles »</strong>, en haut de la page, permet de
+                            créer, modifier ou supprimer vos modèles.</p>
+
+                        <h3>Modifier les e-mails automatiques</h3>
+                        <ol class="legal__steps">
+                            <li>Cliquez sur <strong>« Modifier les e-mails automatiques »</strong>.</li>
+                            <li>Choisissez l'email à modifier (présentation ou l'un des trois rappels).</li>
+                            <li>Modifiez le <strong>sujet</strong> et le <strong>contenu</strong> (texte simple : une
+                                ligne vide crée un nouveau paragraphe), puis <strong>« Enregistrer »</strong>.</li>
+                        </ol>
+                        <p>Variables remplacées automatiquement à l'envoi :</p>
+                        <ul class="legal__bullets">
+                            <li><code>{{ '{prenom}' }}</code>, <code>{{ '{nom}' }}</code>,
+                                <code>{{ '{societe}' }}</code> : les informations du contact ;</li>
+                            <li><code>{{ '{titre}' }}</code> : le titre de la musique présentée ;</li>
+                            <li><code>{{ '{lien}' }}</code> : un lien cliquable vers sa fiche.</li>
+                        </ul>
+                        <p>Le logo et le pied de page Créatoké sont ajoutés automatiquement. « Rétablir le texte par
+                            défaut » annule votre personnalisation.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="ventes">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-bill-line"></i></span>
+                            <h2>Ventes, factures et emails clients</h2>
+                        </div>
+                        <p>Quand un client achète une licence :</p>
+                        <ol class="legal__steps">
+                            <li>Il paie par PayPal (compte PayPal ou carte bancaire).</li>
+                            <li>La vente est enregistrée (prix, titre, licence, email PayPal du client) et visible dans
+                                les <a role="button" (click)="scrollTo('stats')">Statistiques</a>.</li>
+                            <li>Il télécharge son fichier sur la page de confirmation.</li>
+                            <li>Il reçoit l'email « CREATOKE : 🎵 Votre musique et votre facture » (expéditeur
+                                no-reply&#64;creatoke.com) avec un lien de téléchargement et la <strong>facture PDF</strong>
+                                numérotée <code>CREA-AAAA-NNNN</code> (« TVA non applicable, art. 293 B du CGI »).</li>
+                        </ol>
+                        <p>Les factures sont conservées sur le serveur, dans un dossier privé.</p>
+                        <div class="legal__callout">
+                            <i class="ri-lightbulb-line"></i>
+                            <div>Un client n'a pas reçu son email ? Demandez-lui de vérifier ses courriers indésirables.
+                                Retrouvez sa vente dans les Statistiques (email client, titre, date) pour lui renvoyer le
+                                fichier.</div>
+                        </div>
+                        <p>Les téléchargements gratuits (prix 0) ne sont pas enregistrés comme des ventes.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="stats">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-bar-chart-2-line"></i></span>
+                            <h2>Statistiques</h2>
+                        </div>
+                        <p>Menu <strong>Admin → Outils → « Statistiques »</strong>. Choisissez l'<strong>année</strong> en
+                            haut à droite : toute la page s'y rapporte.</p>
+                        <ul class="legal__bullets">
+                            <li><strong>Chiffre d'affaires</strong> de l'année, comparé à l'année précédente quand elle a
+                                eu des ventes.</li>
+                            <li><strong>Ventes</strong> (nombre de licences vendues) et <strong>meilleur mois</strong>.</li>
+                            <li><strong>Visites</strong> : nombre de visites du site ce mois-ci (ou sur toute l'année pour
+                                une année passée). Un visiteur est compté une fois par jour. Les robots ne sont
+                                pas comptés, ni vos propres visites : un navigateur où vous vous êtes connecté une fois en
+                                administrateur n'est plus jamais compté, même après déconnexion. Le détail mois par mois apparaît en passant
+                                la souris sur le graphique. Le compteur fonctionne depuis sa mise en service (novembre 2026),
+                                sans cookie.</li>
+                            <li><strong>Chiffre d'affaires par mois</strong> : passez la souris sur un mois pour voir le
+                                montant et le nombre de ventes.</li>
+                            <li><strong>Chansons les plus vendues</strong> : classement par chiffre d'affaires.</li>
+                            <li><strong>Détail des ventes</strong> : date, chanson, licence, client et montant, les plus
+                                récentes en premier. Le champ de recherche filtre par chanson, client ou licence.</li>
+                        </ul>
+                        <p>Les téléchargements gratuits (prix 0) n'apparaissent pas dans ces chiffres.</p>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="video">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-video-upload-line"></i></span>
+                            <h2>Publier une vidéo sur les réseaux</h2>
+                        </div>
+                        <ol class="legal__steps">
+                            <li>Menu <strong>Admin → Outils → « Publier une vidéo »</strong>.</li>
+                            <li>Étape 1 : cliquez dans le cadre pour choisir la <strong>vidéo</strong>, ou glissez-la
+                                dedans (512 Mo maximum) : un aperçu permet de vérifier que c'est la bonne.</li>
+                            <li>Étapes 2 et 3 : renseignez le <strong>titre</strong> et le <strong>texte</strong> (280
+                                caractères maximum, un compteur l'indique).</li>
+                            <li>Étape 4, facultative : dans <strong>« Une chanson à mettre en avant ? »</strong>, tapez
+                                quelques lettres du titre puis cliquez sur la chanson. Son lien est ajouté à la fin du
+                                texte sur chaque réseau et ouvre sa fiche ; la prise de rendez-vous Calendly s'affiche après
+                                15 secondes d'écoute. Laissez
+                                vide pour publier sans lien.</li>
+                            <li>Étape 5 : cliquez sur les réseaux à ne pas utiliser pour les retirer : tous les
+                                réseaux connectés sont cochés par défaut (<strong>Instagram</strong> en Reel,
+                                <strong>TikTok</strong>, <strong>YouTube</strong>, <strong>Facebook</strong>,
+                                <strong>LinkedIn</strong>, <strong>X (Twitter)</strong>, <strong>Threads</strong>,
+                                <strong>Bluesky</strong>).</li>
+                            <li>Cliquez sur <strong>« Publier la vidéo »</strong> et patientez : la vidéo est compressée,
+                                puis confiée à <strong>Upload-Post</strong>, qui la publie en même temps sur chaque réseau
+                                coché. Cela peut prendre plusieurs minutes.</li>
+                            <li>Le résultat s'affiche juste sous le bouton, réseau par réseau : « Publiée » avec un lien
+                                « Voir », « Échec » avec la raison, ou « Ignoré » (compte à reconnecter).</li>
+                        </ol>
+                        <div class="legal__callout legal__callout--warn">
+                            <i class="ri-error-warning-line"></i>
+                            <div>Si vous quittez la page, la publication continue, mais le résultat ne s'affichera pas :
+                                retrouvez-le dans <strong>« Vidéos déjà publiées »</strong>, en bas de la page. Si un
+                                seul réseau échoue, ne republiez pas la vidéo depuis cette page : elle apparaîtrait en
+                                double sur les autres réseaux. Republiez-la en ne cochant que le réseau concerné. Un réseau
+                                indiqué « Pas connecté pour le moment » se (re)connecte depuis le tableau de bord
+                                <strong>app.upload-post.com</strong>.</div>
+                        </div>
+                        <h3>Republier une ancienne vidéo</h3>
+                        <p>En bas de la page, <strong>« Vidéos déjà publiées »</strong> montre chaque vidéo avec sa date et
+                            les liens vers les réseaux. <strong>« Republier »</strong> remplit le formulaire : changez le
+                            texte ou les réseaux si besoin, puis cliquez sur « Publier la vidéo ». Les vidéos publiées avant
+                            cette nouveauté n'ont pas été gardées sur le site : <strong>« Reprendre le texte »</strong>
+                            remplit le titre et le texte, et vous choisissez la vidéo sur votre ordinateur.</p>
+                        <h3>Depuis l'assistant IA (ChatGPT, Claude)</h3>
+                        <p>Si le connecteur Créatoké est autorisé en écriture, l'assistant peut publier la vidéo à votre
+                            place. Déposez la vidéo sur <strong>Google Drive</strong> ou <strong>Dropbox</strong> (lien de
+                            partage public), puis donnez-lui le lien et le sujet de la vidéo, par exemple : « Publie cette
+                            vidéo sur YouTube, Instagram et LinkedIn, avec un texte adapté à chaque réseau ».</p>
+                        <p>L'assistant rédige un texte par réseau (description complète pour YouTube, hashtags pour
+                            Instagram et TikTok, ton professionnel pour LinkedIn, texte court pour X, Threads et Bluesky) et
+                            vous les montre avec la liste des réseaux : <strong>rien ne part avant votre accord</strong>.
+                            Vous pouvez choisir les réseaux. La
+                            publication se fait ensuite en arrière-plan : demandez-lui quelques minutes plus tard
+                            « La vidéo est-elle bien partie ? » pour obtenir le résultat de chaque réseau.</p>
+                        <div class="legal__callout">
+                            <i class="ri-lightbulb-line"></i>
+                            <div>L'assistant connaît aussi les vidéos publiées depuis cette page (« Qu'a-t-on publié ce
+                                mois-ci ? »). La même règle s'applique : si un réseau échoue, ne redemandez pas la
+                                publication, elle partirait en double sur les autres réseaux.</div>
+                        </div>
+                    </section>
+
+                    <!-- ============================================================ -->
+                    <section class="card legal__section" id="problemes">
+                        <div class="legal__section-head">
+                            <span class="legal__icon"><i class="ri-tools-line"></i></span>
+                            <h2>Problèmes fréquents</h2>
+                        </div>
+                        <details class="legal__faq">
+                            <summary>La fiche d'une chanson affiche « vide » et aucune offre.</summary>
+                            <div>Le champ « exclusivité » n'a pas été choisi, ou le « Message » d'une exclusivité est
+                                vide. Ouvrez la chanson dans « Modifier », choisissez Oui ou Non et enregistrez.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>Une licence affiche « — » sans bouton d'achat.</summary>
+                            <div>Son prix est vide. Saisissez un montant (ou 0 pour la rendre gratuite) dans « Modifier ».
+                            </div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>Un client a payé mais son téléchargement ne marche pas.</summary>
+                            <div>Le fichier de téléchargement de cette licence n'a sans doute pas été envoyé (voir le
+                                tableau des fichiers audio). Ajoutez-le dans « Modifier », puis envoyez au client le lien
+                                de la fiche ou le fichier par email.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>« Publier la chanson » ou « Enregistrer » reste grisé.</summary>
+                            <div>Un champ obligatoire est vide, ou un fichier est encore en cours d'envoi. Sur la page
+                                d'ajout, la carte « Vérifier et publier » dit ce qui manque. Attendez la fin des barres
+                                de progression.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>Un message rouge dit que l'envoi d'un fichier a échoué.</summary>
+                            <div>Vérifiez la connexion internet et le format (audio ou image), puis réessayez. Un
+                                fichier est limité à 500 Mo.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>Je ne vois pas mes changements sur le site.</summary>
+                            <div>Certains contenus sont gardés en mémoire quelques instants (textes des licences : environ
+                                1 minute ; image de fond : quelques minutes). Rechargez la page après ce délai.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>J'ai été déconnecté.</summary>
+                            <div>La session dure 7 jours sans utilisation de l'administration. Reconnectez-vous sur
+                                <code>/login</code>.</div>
+                        </details>
+                        <details class="legal__faq">
+                            <summary>L'IA ne génère rien.</summary>
+                            <div>Ajoutez d'abord un fichier audio dans la page « Ajouter une chanson » : l'IA analyse le
+                                dernier fichier audio choisi. En cas d'échec, réessayez quelques instants plus tard.</div>
+                        </details>
+                    </section>
+                </div>
             </div>
-            <h3>Se connecter</h3>
-            <ol class="legal__steps">
-              <li>Ouvrez la page <code>/login</code> du site (« Espace Admin »).</li>
-              <li>
-                Saisissez votre <strong>adresse e-mail</strong> et votre
-                <strong>mot de passe</strong>, puis cliquez sur <strong>« Connexion »</strong>.
-              </li>
-              <li>
-                Vous revenez sur l'accueil : le menu <strong>« Admin »</strong> apparaît en haut à
-                droite.
-              </li>
-            </ol>
-            <p>
-              La session reste ouverte <strong>7 jours</strong> sur cet appareil et se prolonge
-              automatiquement tant que vous utilisez l'administration. En navigation privée, elle
-              s'arrête à la fermeture de l'onglet.
-            </p>
-            <h3>Messages possibles</h3>
-            <ul class="legal__bullets">
-              <li>
-                <strong>« Email ou mot de passe incorrect. »</strong> : vérifiez la saisie (les
-                majuscules comptent dans le mot de passe).
-              </li>
-              <li>
-                <strong>« Trop de tentatives. Réessayez dans 15 minutes. »</strong> : après 10
-                essais ratés, la connexion est bloquée 15 minutes par sécurité.
-              </li>
-              <li>
-                <strong>« Connexion impossible. Réessayez plus tard. »</strong> : le serveur ne
-                répond pas ; réessayez dans quelques minutes.
-              </li>
-            </ul>
-            <h3>Se déconnecter</h3>
-            <p>
-              Menu <strong>« Admin »</strong> → <strong>« Déconnexion »</strong>. Pensez-y sur un
-              ordinateur partagé.
-            </p>
-            <h3>Mot de passe oublié ou à changer</h3>
-            <ol class="legal__steps">
-              <li>
-                Sur la page de connexion, cliquez sur <strong>« Mot de passe oublié ? »</strong>.
-              </li>
-              <li>
-                Saisissez l'adresse e-mail de votre compte, puis
-                <strong>« Recevoir le lien »</strong>.
-              </li>
-              <li>
-                Ouvrez l'e-mail « Créatoké : réinitialisation de votre mot de passe » (pensez aux
-                courriers indésirables) et cliquez sur
-                <strong>« Choisir un nouveau mot de passe »</strong>. Le lien est valable
-                <strong>une heure</strong> et ne sert qu'une fois.
-              </li>
-              <li>
-                Saisissez le nouveau mot de passe deux fois (<strong>10 caractères minimum</strong
-                >), puis <strong>« Enregistrer le mot de passe »</strong>, et connectez-vous.
-              </li>
-            </ol>
-            <p>
-              Le même chemin sert à changer un mot de passe que vous connaissez. Après le
-              changement, toutes les sessions ouvertes sont fermées, y compris le connecteur de
-              l'assistant IA (ChatGPT, Claude) : reconnectez-le. Un e-mail confirme chaque
-              changement ; si vous n'en êtes pas à l'origine, refaites aussitôt une demande et
-              prévenez la personne qui gère le site.
-            </p>
-            <p>
-              Pour créer un compte administrateur supplémentaire, adressez-vous à la personne qui
-              gère l'hébergement.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="menu">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-menu-line"></i></span>
-              <h2>Le menu Admin</h2>
-            </div>
-            <p>
-              Une fois connecté, cliquez sur <strong>« Admin »</strong> en haut à droite. Les outils
-              sont regroupés en quatre rubriques :
-            </p>
-            <div class="legal__table-wrap">
-              <table class="legal__table">
-                <thead>
-                  <tr>
-                    <th>Rubrique</th>
-                    <th>Entrées</th>
-                    <th>À quoi ça sert</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Catalogue</td>
-                    <td>Ajouter une musique, Chansons, Licences</td>
-                    <td>
-                      Publier, modifier et supprimer les titres ; textes des licences et contrats.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Site</td>
-                    <td>Texte d'accueil, Image de fond</td>
-                    <td>
-                      Le texte « A propos » de l'accueil et la photo en haut de toutes les pages.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Relations</td>
-                    <td>Commentaires, Contacts</td>
-                    <td>
-                      Supprimer des avis ; prospection des éditeurs avec relances automatiques.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Outils</td>
-                    <td>Statistiques, Publier une vidéo</td>
-                    <td>Ventes de l'année ; publication d'une vidéo sur les réseaux sociaux.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p>
-              Le menu de gauche reste celui des visiteurs : il permet de vérifier le site tel qu'ils
-              le voient.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="ajouter">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-upload-cloud-line"></i></span>
-              <h2>Ajouter une chanson</h2>
-            </div>
-            <p>
-              Menu <strong>Admin → Catalogue → « Ajouter une musique »</strong>. La page se remplit
-              de haut en bas, en étapes numérotées ; le numéro d'une étape devient une
-              <strong>coche verte</strong> quand elle est complète. Les champs marqués
-              <strong>obligatoire</strong> doivent être remplis, les autres peuvent attendre «
-              Modifier ». Rien n'est publié avant le bouton <strong>« Publier la chanson »</strong>,
-              tout en bas.
-            </p>
-
-            <h3>1. Où publier la chanson ?</h3>
-            <p>
-              Cliquez sur la case de la catégorie. Les étapes suivantes n'apparaissent qu'après ce
-              choix, et elles s'adaptent à la catégorie (pas de créatoké pour les instrumentaux, la
-              musique de contenus et les virgules sonores, pas de paroles pour les instrumentaux et
-              la musique de contenus).
-            </p>
-
-            <h3>2. Présentez la chanson</h3>
-            <ol class="legal__steps">
-              <li>
-                <strong>« Titre de la chanson »</strong> : il sera enregistré en MAJUSCULES et sert
-                à fabriquer l'adresse de la fiche (ex. « Ma chanson » →
-                <code>/song/…/ma-chanson</code>).
-              </li>
-              <li><strong>« Artiste »</strong> : affiché comme « Interprète » sur la fiche.</li>
-              <li>
-                <strong>« La chanson est-elle une exclusivité ? »</strong> : « Non » est choisi
-                d'office. « Oui » signifie que la chanson est sous contrat avec un distributeur :
-                elle n'est pas vendue sur Créatoké, seul son créatoké l'est, et un message explique
-                pourquoi aux visiteurs (étape 5).
-              </li>
-              <li>
-                <strong>« La mettre en avant comme coup de cœur ? »</strong> : « Oui » l'affiche
-                dans le carrousel « Nos coups de cœur » de l'accueil.
-              </li>
-            </ol>
-            <div class="legal__callout">
-              <i class="ri-lightbulb-line"></i>
-              <div>
-                Deux chansons ne doivent pas avoir le même titre : elles auraient la même adresse,
-                et la fiche afficherait toujours la première. Changer le titre plus tard ne change
-                pas l'adresse de la fiche.
-              </div>
-            </div>
-
-            <h3>3. Ajoutez les fichiers audio</h3>
-            <p>
-              Les fichiers sont rangés en deux groupes, <strong>« La chanson »</strong> et
-              <strong>« Le créatoké »</strong>. Cliquez sur une case (ou faites-y glisser le
-              fichier) : l'envoi démarre aussitôt, avec une barre de progression, puis une coche
-              verte et un bouton « Écouter » pour vérifier, et un bouton « Retirer » si vous vous
-              êtes trompé de fichier. Le format attendu (MP3 ou WAV) est écrit sur chaque case.
-              Jusqu'à 500 Mo par fichier.
-            </p>
-            <div class="legal__table-wrap">
-              <table class="legal__table">
-                <thead>
-                  <tr>
-                    <th>Case</th>
-                    <th>Format</th>
-                    <th>Sert à</th>
-                    <th>Absente si…</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>La chanson — Pour l'écouter sur le site</td>
-                    <td>MP3</td>
-                    <td>l'écoute sur le site (« Écouter la chanson », lecteur du bas)</td>
-                    <td>exclusivité = Oui</td>
-                  </tr>
-                  <tr>
-                    <td>La chanson — Fichier vendu, licence de base</td>
-                    <td>MP3</td>
-                    <td>le fichier livré avec la licence de base</td>
-                    <td>exclusivité = Oui</td>
-                  </tr>
-                  <tr>
-                    <td>La chanson — Fichier vendu, licence premium</td>
-                    <td>WAV</td>
-                    <td>le fichier livré avec la licence premium</td>
-                    <td>—</td>
-                  </tr>
-                  <tr>
-                    <td>Le créatoké — Pour l'écouter sur le site</td>
-                    <td>MP3</td>
-                    <td>l'écoute du créatoké sur la fiche</td>
-                    <td>instrumentaux, musique de contenus, virgules sonores</td>
-                  </tr>
-                  <tr>
-                    <td>Le créatoké — Fichier vendu, licence de base</td>
-                    <td>MP3</td>
-                    <td>le fichier livré avec la licence de base créatoké</td>
-                    <td>instrumentaux, musique de contenus, virgules sonores</td>
-                  </tr>
-                  <tr>
-                    <td>Le créatoké — Fichier vendu, licence premium</td>
-                    <td>WAV</td>
-                    <td>le fichier livré avec la licence premium créatoké</td>
-                    <td>instrumentaux, musique de contenus, virgules sonores</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <h3>4. Choisissez la pochette</h3>
-            <p>
-              « Choisir une image sur l'ordinateur » : l'image est réduite automatiquement (800 ×
-              600 px maximum) puis envoyée. Sans image, une image générique est utilisée. Préférez
-              une image <strong>carrée</strong>, c'est le format des pochettes du site.
-            </p>
-
-            <h3>5. Écrivez les textes</h3>
-            <ul class="legal__bullets">
-              <li>
-                <strong>Description</strong> (obligatoire) : le texte de présentation sous le titre.
-              </li>
-              <li>
-                <strong>Paroles</strong> : affichées par le bouton « Voir les paroles » sur la
-                fiche.
-              </li>
-              <li>
-                <strong>Message pour les visiteurs</strong> : seulement pour une exclusivité, le
-                texte affiché à la place des offres de la chanson (ex. « Cette chanson est
-                disponible sur les plateformes ; vous pouvez acheter son créatoké ci-dessous »). À
-                remplir obligatoirement dans ce cas.
-              </li>
-            </ul>
-            <h3>L'IA</h3>
-            <p>
-              Les boutons <strong>« ✨ … avec l'IA »</strong> (description, paroles, pochette)
-              analysent le <strong>dernier fichier audio ajouté</strong> : ils restent grisés tant
-              qu'aucun fichier audio n'est ajouté. Le texte proposé <strong>remplace</strong> le
-              contenu du champ : relisez-le toujours. Pour la pochette, une prévisualisation propose
-              « ✓ Utiliser cette image » ou « ↻ En proposer une autre ». L'IA n'est disponible que
-              sur cette page, pas dans « Modifier ».
-            </p>
-
-            <h3>6. Vidéo YouTube et titre Spotify</h3>
-            <p>
-              Collez simplement le lien copié depuis YouTube (bouton
-              <strong>Partager → Copier</strong>) ou Spotify (<strong
-                >Partager → Copier le lien du titre</strong
-              >) : le site garde lui-même ce qu'il faut. « Vidéo reconnue » / « Titre Spotify
-              reconnu » confirme que le lien est bon.
-            </p>
-
-            <h3>7. Fixez les prix</h3>
-            <p>
-              Pour chaque offre, répondez à <strong>« Proposer cette offre ? »</strong>, puis
-              écrivez le prix. Si le fichier de l'offre manque à l'étape 3, un avertissement le
-              signale. Voir aussi
-              <a role="button" (click)="scrollTo('prix')">Prix et licences affichées</a>.
-            </p>
-            <div class="legal__callout legal__callout--warn">
-              <i class="ri-error-warning-line"></i>
-              <div>
-                <strong>Chaque licence proposée doit avoir son fichier.</strong> Si, par exemple, la
-                licence premium est proposée sans fichier WAV, le client paie mais reçoit un lien
-                qui ne fonctionne pas.
-              </div>
-            </div>
-
-            <h3>Vérifier et publier</h3>
-            <ol class="legal__steps">
-              <li>
-                La dernière carte liste ce qui manque encore ; cliquez sur une ligne pour y aller.
-              </li>
-              <li>
-                Le bouton <strong>« Publier la chanson »</strong> reste grisé tant qu'il manque une
-                information obligatoire ou qu'un fichier est encore en cours d'envoi.
-              </li>
-              <li>
-                Après la publication, un message « Chanson publiée » s'affiche en bas à droite et
-                vous arrivez sur la liste des chansons.
-              </li>
-              <li>Ouvrez la fiche publique pour vérifier : écoute, prix, boutons d'achat.</li>
-            </ol>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="modifier">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-edit-line"></i></span>
-              <h2>Modifier ou supprimer une chanson</h2>
-            </div>
-            <p>
-              Menu <strong>Admin → Catalogue → « Chansons »</strong> (page « Mes chansons ») : tous
-              les titres, avec leur pochette, leur rubrique, les prix des offres proposées et la
-              date d'ajout.
-            </p>
-            <ul class="legal__bullets">
-              <li>
-                <strong>Rechercher</strong> par titre ou interprète, <strong>filtrer</strong> par
-                rubrique (le nombre de chansons est indiqué) et <strong>trier</strong> par date ou
-                par titre.
-              </li>
-              <li>
-                Badges : « Coup de cœur », « Exclusivité », et
-                <strong>« Fichier manquant »</strong> quand une offre est proposée sans son fichier
-                (un acheteur ne pourrait pas télécharger) : passez la souris dessus pour savoir
-                lequel. Un bandeau en haut de la page compte ces chansons.
-              </li>
-              <li>
-                Boutons de chaque ligne : la flèche ouvre la fiche publique,
-                <strong>« Modifier »</strong>, et la corbeille pour supprimer.
-              </li>
-            </ul>
-            <h3>Modifier</h3>
-            <ul class="legal__bullets">
-              <li>
-                La page reprend les mêmes rubriques qu'à l'ajout, déjà remplies : changez seulement
-                ce que vous voulez. Le lien « Voir la fiche sur le site » ouvre la fiche publique
-                dans un nouvel onglet.
-              </li>
-              <li>
-                <strong>Fichiers audio</strong> : chaque case montre le fichier en place avec un
-                bouton « Écouter ». « Remplacer par un autre fichier » envoie le nouveau (500 Mo
-                maximum) ; « Retirer » enlève le fichier de la chanson (« Annuler, garder le fichier
-                » le remet). Rien de cela n'est appliqué avant l'enregistrement. Pensez à ne plus
-                proposer à la vente une offre dont vous retirez le fichier : la carte « Enregistrer
-                » le signale.
-              </li>
-              <li><strong>Pochette</strong> : « Changer la pochette » remplace l'image.</li>
-              <li>
-                <strong>Prix</strong> : un prix vide reste vide (l'offre affiche « — » et ne peut
-                pas être achetée) ; écrivez 0 pour la rendre gratuite.
-              </li>
-              <li>
-                Le bouton <strong>« Enregistrer les modifications »</strong> reste grisé tant que
-                rien n'a changé ou qu'une information obligatoire manque. Après l'enregistrement, un
-                message « Chanson modifiée » s'affiche en bas à droite.
-              </li>
-            </ul>
-            <h3>Supprimer</h3>
-            <p>
-              Depuis la liste des chansons (bouton corbeille) ou en bas de la page « Modifier »
-              (carte « Supprimer la chanson »). Une confirmation est demandée, puis la chanson est
-              effacée <strong>avec ses fichiers</strong> (audio et image) du serveur, sauf ceux
-              qu'une autre chanson utilise. <strong>C'est définitif.</strong> Les commentaires de la
-              chanson ne sont pas supprimés.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="prix">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-price-tag-3-line"></i></span>
-              <h2>Prix et licences affichées</h2>
-            </div>
-            <p>
-              Chaque licence a deux réglages : <strong>« Afficher … »</strong> (Oui / Non) et son
-              <strong>prix</strong> en euros.
-            </p>
-            <div class="legal__table-wrap">
-              <table class="legal__table">
-                <thead>
-                  <tr>
-                    <th>Prix saisi</th>
-                    <th>Ce que voit le client</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Un montant (ex. 4)</td>
-                    <td>« 4 € » et un bouton « Choisir » qui ouvre le paiement PayPal.</td>
-                  </tr>
-                  <tr>
-                    <td>0</td>
-                    <td>
-                      « Gratuit » et un bouton « Télécharger » direct (ni vente, ni email, ni
-                      facture).
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Vide</td>
-                    <td>« — » et aucun bouton : la licence n'est pas achetable.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <ul class="legal__bullets">
-              <li>
-                <strong>Prix Chanson</strong> : licence de base (MP3) et premium (WAV) de la
-                chanson. Section masquée pour une exclusivité dans « Chansons à chanter » / «
-                cherche auteur ».
-              </li>
-              <li>
-                <strong>Prix créatoké</strong> : licence de base et premium du créatoké. Section
-                absente pour les instrumentaux, la musique de contenus et les virgules sonores.
-              </li>
-              <li>
-                La <strong>Licence pro et exclusivité</strong> (« À la carte », bouton «
-                Contactez-nous ») est toujours affichée, sauf sur une exclusivité.
-              </li>
-            </ul>
-            <p>
-              Sur la fiche, quand une chanson a un créatoké, le client choisit la version avec le
-              sélecteur « La chanson / Le créatoké » au-dessus des offres.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="licences">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-file-list-3-line"></i></span>
-              <h2>Textes des licences et contrats</h2>
-            </div>
-            <p>
-              Menu <strong>Admin → Catalogue → « Licences »</strong> : la liste de gauche regroupe
-              les trois licences et les deux contrats ; cliquez sur un texte pour l'ouvrir dans
-              l'éditeur. Un texte vide est signalé « Vide ».
-            </p>
-            <div class="legal__table-wrap">
-              <table class="legal__table">
-                <thead>
-                  <tr>
-                    <th>Texte</th>
-                    <th>Où le texte apparaît</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Licence de base</td>
-                    <td>
-                      « Ce qui est inclus » des offres Licence de base (chanson et créatoké), sur
-                      toutes les fiches.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Licence premium</td>
-                    <td>« Ce qui est inclus » des offres premium.</td>
-                  </tr>
-                  <tr>
-                    <td>Licence pro et exclusivité</td>
-                    <td>L'offre « Licence pro et exclusivité ».</td>
-                  </tr>
-                  <tr>
-                    <td>Contrat MP3</td>
-                    <td>Page publique « Contrats de licence », onglet MP3.</td>
-                  </tr>
-                  <tr>
-                    <td>Contrat WAV</td>
-                    <td>Même page, onglet WAV.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p>
-              Un texte modifié est marqué d'une pastille orange et la barre du bas indique «
-              modifié, non enregistré ». Cliquez sur <strong>« Enregistrer »</strong> (un message de
-              confirmation s'affiche en bas à droite), ou sur
-              <strong>« Annuler les modifications »</strong> pour revenir aux textes enregistrés.
-              Seuls les textes modifiés sont enregistrés. Ces textes sont communs à toutes les
-              chansons. Les visiteurs voient le nouveau texte au bout d'une minute environ.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="site">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-layout-line"></i></span>
-              <h2>Texte d'accueil et image de fond</h2>
-            </div>
-            <h3>Texte d'accueil</h3>
-            <ol class="legal__steps">
-              <li>Menu <strong>Admin → Site → « Texte d'accueil »</strong>.</li>
-              <li>
-                Le texte actuel s'affiche dans l'éditeur ; la barre d'outils permet de mettre en
-                gras, d'ajouter un titre, un lien ou une liste.
-              </li>
-              <li>
-                Modifiez puis cliquez sur <strong>« Enregistrer »</strong>. La page indique si le
-                texte est en ligne ou si des modifications ne sont pas encore enregistrées ; «
-                Annuler » revient au texte en ligne.
-              </li>
-            </ol>
-            <p>Il s'affiche sur l'accueil, dans la section « A propos de Creatoke ».</p>
-            <h3>Image de fond</h3>
-            <ol class="legal__steps">
-              <li>
-                Menu <strong>Admin → Site → « Image de fond »</strong>. La page montre l'image
-                actuelle, telle qu'elle s'affiche sur ordinateur et sur téléphone.
-              </li>
-              <li>
-                Cliquez sur <strong>« Choisir une image »</strong> (ou faites-la glisser) : l'envoi
-                démarre, et la page vérifie l'image (taille, format en largeur, poids).
-              </li>
-              <li>
-                Regardez l'<strong>aperçu avec la nouvelle image</strong>, puis cliquez sur
-                <strong>« Utiliser cette image »</strong> et confirmez. « Annuler, garder l'image
-                actuelle » abandonne sans rien changer.
-              </li>
-            </ol>
-            <p>
-              L'image s'affiche en bandeau en haut de toutes les pages et remplace l'ancienne, qui
-              est supprimée. Choisissez une image large (paysage, 1920 pixels de large ou plus),
-              avec le sujet au centre, et pas trop lourde (moins de 4 Mo) : elle n'est pas
-              redimensionnée. Les visiteurs la voient changer au bout de quelques minutes.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="commentaires">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-chat-3-line"></i></span>
-              <h2>Commentaires</h2>
-            </div>
-            <p>
-              Les avis des visiteurs sont <strong>publiés immédiatement</strong> sous chaque fiche
-              (pas de validation préalable). Menu
-              <strong>Admin → Relations → « Commentaires »</strong> : la note moyenne, puis la liste
-              des avis avec la chanson concernée, la date et l'e-mail du visiteur. Cliquez sur une
-              ligne d'étoiles pour n'afficher que cette note, ou cherchez un pseudo, une chanson ou
-              un mot. La corbeille retire un avis indésirable (suppression définitive après
-              confirmation).
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="contacts">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-user-search-line"></i></span>
-              <h2>Contacts éditeurs et relances automatiques</h2>
-            </div>
-            <p>
-              Menu <strong>Admin → Relations → « Contacts »</strong>. Cet outil sert à présenter une
-              musique à un éditeur (maison d'édition, label…) puis à le relancer automatiquement.
-            </p>
-
-            <h3>Présenter une chanson à un éditeur</h3>
-            <ol class="legal__steps">
-              <li>Cliquez sur <strong>« Ajouter un contact »</strong>.</li>
-              <li>
-                Renseignez un <strong>nom ou prénom</strong>, un <strong>e-mail</strong> et la
-                <strong>chanson à présenter</strong>.
-              </li>
-              <li>
-                <strong>« Enregistrer »</strong> garde le contact sans rien envoyer.
-                <strong>« Enregistrer et présenter la chanson »</strong> envoie l'e-mail après votre
-                confirmation. Vous pouvez aussi l'envoyer plus tard, depuis la liste, avec
-                <strong>« Présenter la chanson »</strong>.
-              </li>
-            </ol>
-            <p>Sans réponse, les rappels partent <strong>tout seuls</strong>, à 9 h :</p>
-            <div class="legal__timeline">
-              <div><strong>Jour 0</strong>Présentation (envoyée par vous)</div>
-              <div><strong>10 jours</strong>1er rappel</div>
-              <div><strong>30 jours</strong>2e rappel</div>
-              <div><strong>60 jours</strong>3e et dernier rappel</div>
-              <div><strong>90 jours</strong>Clôture, sans e-mail</div>
-            </div>
-            <div class="legal__callout">
-              <i class="ri-lightbulb-line"></i>
-              <div>
-                Dès qu'un éditeur répond, cliquez sur <strong>« A répondu »</strong> : le site ne
-                voit pas les réponses. Les rappels s'arrêtent alors définitivement pour ce contact.
-              </div>
-            </div>
-
-            <h3>Où en est chaque contact</h3>
-            <div class="legal__table-wrap">
-              <table class="legal__table">
-                <tbody>
-                  <tr>
-                    <td>À présenter</td>
-                    <td>Rien n'a encore été envoyé.</td>
-                  </tr>
-                  <tr>
-                    <td>En cours</td>
-                    <td>Présentation envoyée. La date du prochain rappel est indiquée.</td>
-                  </tr>
-                  <tr>
-                    <td>A répondu</td>
-                    <td>Vous avez signalé la réponse : plus aucun rappel.</td>
-                  </tr>
-                  <tr>
-                    <td>Sans réponse</td>
-                    <td>Les 3 rappels sont partis, le dossier est clos.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p>
-              Cliquez sur le nom d'un contact pour ouvrir sa fiche : vous y trouvez ses coordonnées,
-              vos notes, les e-mails déjà envoyés et le bouton « Supprimer ». Un rappel qui échoue
-              est signalé dans la liste et retenté le lendemain.
-            </p>
-
-            <h3>Écrire un e-mail vous-même</h3>
-            <p>
-              Dans la fiche du contact, cliquez sur <strong>« Écrire un e-mail »</strong>. Partez
-              d'un message vide ou d'un texte existant : l'aperçu montre ce que le contact recevra.
-              Cet envoi ne change rien aux rappels.
-              <strong>« Garder ce texte comme modèle »</strong> permet de le réutiliser.
-            </p>
-
-            <h3>Modifier les textes</h3>
-            <p>
-              L'onglet <strong>« Textes des e-mails »</strong> réunit la présentation, les 3 rappels
-              et vos modèles. Cliquez sur un texte pour le modifier. Les boutons « Insérer »
-              ajoutent le prénom, la société ou le lien de la chanson : ils sont remplacés à l'envoi
-              par les informations du contact. « Rétablir le texte d'origine » annule vos
-              changements sur un e-mail automatique. Le logo et le pied de page Créatoké sont
-              ajoutés automatiquement.
-            </p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="ventes">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-bill-line"></i></span>
-              <h2>Ventes, factures et emails clients</h2>
-            </div>
-            <p>Quand un client achète une licence :</p>
-            <ol class="legal__steps">
-              <li>Il paie par PayPal (compte PayPal ou carte bancaire).</li>
-              <li>
-                La vente est enregistrée (prix, titre, licence, email PayPal du client) et visible
-                dans les <a role="button" (click)="scrollTo('stats')">Statistiques</a>.
-              </li>
-              <li>Il télécharge son fichier sur la page de confirmation.</li>
-              <li>
-                Il reçoit l'email « CREATOKE : 🎵 Votre musique et votre facture » (expéditeur
-                no-reply&#64;creatoke.com) avec un lien de téléchargement et la
-                <strong>facture PDF</strong> numérotée <code>CREA-AAAA-NNNN</code> (« TVA non
-                applicable, art. 293 B du CGI »).
-              </li>
-            </ol>
-            <p>Les factures sont conservées sur le serveur, dans un dossier privé.</p>
-            <div class="legal__callout">
-              <i class="ri-lightbulb-line"></i>
-              <div>
-                Un client n'a pas reçu son email ? Demandez-lui de vérifier ses courriers
-                indésirables. Retrouvez sa vente dans les Statistiques (email client, titre, date)
-                pour lui renvoyer le fichier.
-              </div>
-            </div>
-            <p>Les téléchargements gratuits (prix 0) ne sont pas enregistrés comme des ventes.</p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="stats">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-bar-chart-2-line"></i></span>
-              <h2>Statistiques</h2>
-            </div>
-            <p>
-              Menu <strong>Admin → Outils → « Statistiques »</strong>. Choisissez l'<strong
-                >année</strong
-              >
-              en haut à droite : toute la page s'y rapporte.
-            </p>
-            <ul class="legal__bullets">
-              <li>
-                <strong>Chiffre d'affaires</strong> de l'année, comparé à l'année précédente quand
-                elle a eu des ventes.
-              </li>
-              <li>
-                <strong>Ventes</strong> (nombre de licences vendues) et
-                <strong>meilleur mois</strong>.
-              </li>
-              <li>
-                <strong>Visites</strong> : nombre de visites du site ce mois-ci (ou sur toute
-                l'année pour une année passée). Un visiteur est compté une fois par jour. Les robots
-                ne sont pas comptés, ni vos propres visites : un navigateur où vous vous êtes
-                connecté une fois en administrateur n'est plus jamais compté, même après
-                déconnexion. Le détail mois par mois apparaît en passant la souris sur le graphique.
-                Le compteur fonctionne depuis sa mise en service (novembre 2026), sans cookie.
-              </li>
-              <li>
-                <strong>Chiffre d'affaires par mois</strong> : passez la souris sur un mois pour
-                voir le montant et le nombre de ventes.
-              </li>
-              <li>
-                <strong>Chansons les plus vendues</strong> : classement par chiffre d'affaires.
-              </li>
-              <li>
-                <strong>Détail des ventes</strong> : date, chanson, licence, client et montant, les
-                plus récentes en premier. Le champ de recherche filtre par chanson, client ou
-                licence.
-              </li>
-            </ul>
-            <p>Les téléchargements gratuits (prix 0) n'apparaissent pas dans ces chiffres.</p>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="video">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-video-upload-line"></i></span>
-              <h2>Publier une vidéo sur les réseaux</h2>
-            </div>
-            <ol class="legal__steps">
-              <li>Menu <strong>Admin → Outils → « Publier une vidéo »</strong>.</li>
-              <li>
-                Choisissez la <strong>vidéo</strong> (512 Mo maximum), puis écrivez le
-                <strong>titre</strong> et le <strong>texte</strong> (280 caractères maximum).
-              </li>
-              <li>
-                Si la vidéo parle d'une <strong>chanson</strong>, cherchez son titre : le lien vers
-                sa fiche est ajouté à la fin du texte, et la prise de rendez-vous Calendly s'y
-                affiche après 15 secondes d'écoute.
-              </li>
-              <li>
-                Tous les <strong>réseaux</strong> connectés sont cochés : cliquez sur ceux que vous
-                ne voulez pas utiliser.
-              </li>
-              <li>
-                Cliquez sur <strong>« Publier »</strong>. Gardez la page ouverte pendant l'envoi du
-                fichier. Ensuite, la publication prend quelques minutes et vous pouvez quitter la
-                page : le résultat sera dans <strong>« Déjà publiées »</strong>.
-              </li>
-            </ol>
-            <div class="legal__callout">
-              <i class="ri-lightbulb-line"></i>
-              <div>
-                Si un réseau échoue, cliquez sur <strong>« Réessayer »</strong> : seuls les réseaux
-                en échec sont cochés, la vidéo ne part pas deux fois sur les autres. Un réseau « à
-                vérifier » n'a pas confirmé à temps : regardez sur ce réseau avant de republier.
-                Pour (re)connecter un réseau, cliquez sur <strong>« Connecter un réseau »</strong>.
-              </div>
-            </div>
-            <h3>Republier une ancienne vidéo</h3>
-            <p>
-              Dans l'onglet <strong>« Déjà publiées »</strong>,
-              <strong>« Republier »</strong> remplit le formulaire et coche les réseaux où la vidéo
-              n'est pas encore. Rien ne part avant votre clic sur « Publier ». Les plus anciennes
-              vidéos n'ont pas été gardées sur le site :
-              <strong>« Reprendre le texte »</strong> remplit le titre et le texte, et vous
-              choisissez la vidéo sur votre ordinateur.
-            </p>
-            <h3>Depuis l'assistant IA (ChatGPT, Claude)</h3>
-            <p>
-              Si le connecteur Créatoké est autorisé en écriture, l'assistant peut publier la vidéo
-              à votre place. Déposez la vidéo sur <strong>Google Drive</strong> ou
-              <strong>Dropbox</strong> (lien de partage public), puis donnez-lui le lien et le sujet
-              de la vidéo, par exemple : « Publie cette vidéo sur YouTube, Instagram et LinkedIn,
-              avec un texte adapté à chaque réseau ».
-            </p>
-            <p>
-              L'assistant rédige un texte par réseau (description complète pour YouTube, hashtags
-              pour Instagram et TikTok, ton professionnel pour LinkedIn, texte court pour X, Threads
-              et Bluesky) et vous les montre avec la liste des réseaux :
-              <strong>rien ne part avant votre accord</strong>. Vous pouvez choisir les réseaux. La
-              publication se fait ensuite en arrière-plan : demandez-lui quelques minutes plus tard
-              « La vidéo est-elle bien partie ? » pour obtenir le résultat de chaque réseau.
-            </p>
-            <div class="legal__callout">
-              <i class="ri-lightbulb-line"></i>
-              <div>
-                L'assistant connaît aussi les vidéos publiées depuis cette page (« Qu'a-t-on publié
-                ce mois-ci ? »). La même règle s'applique : si un réseau échoue, ne redemandez pas
-                la publication, elle partirait en double sur les autres réseaux.
-              </div>
-            </div>
-          </section>
-
-          <!-- ============================================================ -->
-          <section class="card legal__section" id="problemes">
-            <div class="legal__section-head">
-              <span class="legal__icon"><i class="ri-tools-line"></i></span>
-              <h2>Problèmes fréquents</h2>
-            </div>
-            <details class="legal__faq">
-              <summary>La fiche d'une chanson affiche « vide » et aucune offre.</summary>
-              <div>
-                Le champ « exclusivité » n'a pas été choisi, ou le « Message » d'une exclusivité est
-                vide. Ouvrez la chanson dans « Modifier », choisissez Oui ou Non et enregistrez.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>Une licence affiche « — » sans bouton d'achat.</summary>
-              <div>
-                Son prix est vide. Saisissez un montant (ou 0 pour la rendre gratuite) dans «
-                Modifier ».
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>Un client a payé mais son téléchargement ne marche pas.</summary>
-              <div>
-                Le fichier de téléchargement de cette licence n'a sans doute pas été envoyé (voir le
-                tableau des fichiers audio). Ajoutez-le dans « Modifier », puis envoyez au client le
-                lien de la fiche ou le fichier par email.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>« Publier la chanson » ou « Enregistrer » reste grisé.</summary>
-              <div>
-                Un champ obligatoire est vide, ou un fichier est encore en cours d'envoi. Sur la
-                page d'ajout, la carte « Vérifier et publier » dit ce qui manque. Attendez la fin
-                des barres de progression.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>Un message rouge dit que l'envoi d'un fichier a échoué.</summary>
-              <div>
-                Vérifiez la connexion internet et le format (audio ou image), puis réessayez. Un
-                fichier est limité à 500 Mo.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>Je ne vois pas mes changements sur le site.</summary>
-              <div>
-                Certains contenus sont gardés en mémoire quelques instants (textes des licences :
-                environ 1 minute ; image de fond : quelques minutes). Rechargez la page après ce
-                délai.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>J'ai été déconnecté.</summary>
-              <div>
-                La session dure 7 jours sans utilisation de l'administration. Reconnectez-vous sur
-                <code>/login</code>.
-              </div>
-            </details>
-            <details class="legal__faq">
-              <summary>L'IA ne génère rien.</summary>
-              <div>
-                Ajoutez d'abord un fichier audio dans la page « Ajouter une chanson » : l'IA analyse
-                le dernier fichier audio choisi. En cas d'échec, réessayez quelques instants plus
-                tard.
-              </div>
-            </details>
-          </section>
         </div>
-      </div>
     </div>
-  </div>
 </div>

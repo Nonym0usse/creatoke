@@ -1,406 +1,223 @@
+<!-- Hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
 <div class="under-hero container">
-  <div class="section" id="pv-top">
-    <!-- En-tête : styles partagés scss/framework/_legal.scss -->
-    <div class="legal">
-      <header class="card legal__header">
-        <span class="legal__eyebrow"><i class="ri-video-upload-line"></i> Outils</span>
-        <h1 class="legal__title">Publier une <span class="text-primary">vidéo</span></h1>
-        <p class="legal__intro">Une seule publication, et la vidéo part sur tous vos réseaux.</p>
-      </header>
-    </div>
+    <div class="section">
+        <!-- En-tête : styles partagés scss/framework/_legal.scss -->
+        <div class="legal">
+            <header class="card legal__header">
+                <span class="legal__eyebrow"><i class="ri-video-upload-line"></i> Outils</span>
+                <h1 class="legal__title">Publier une <span class="text-primary">vidéo</span></h1>
+                <p class="legal__intro">Remplissez les étapes 1 à 5, puis cliquez sur le bouton
+                    « Publier la vidéo » : elle part sur tous les réseaux choisis en une seule fois. Vos vidéos déjà
+                    publiées sont en bas de la page.</p>
+            </header>
+        </div>
 
-    <div class="pv-tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        [class.is-on]="tab === 'new'"
-        [attr.aria-selected]="tab === 'new'"
-        (click)="tab = 'new'"
-      >
-        Nouvelle vidéo
-      </button>
-      <button
-        type="button"
-        role="tab"
-        [class.is-on]="tab === 'history'"
-        [attr.aria-selected]="tab === 'history'"
-        (click)="tab = 'history'"
-      >
-        Déjà publiées
-        @if (history.length) {
-          <span>{{ history.length }}</span>
-        }
-      </button>
-    </div>
+        <form id="pv-form" class="card pv-form" [formGroup]="videoForm" (ngSubmit)="validatePublishing()" novalidate>
 
-    @if (tab === 'new') {
-      <!-- ==================== Formulaire ==================== -->
-      @if (step === 'form') {
-        <form class="pv-form" [formGroup]="videoForm" (ngSubmit)="publish()" novalidate>
-          <section class="card pv-panel pv-video">
-            @if (previewUrl) {
-              <video [src]="previewSafeUrl" controls playsinline></video>
-              <div class="pv-video__info">
-                <span
-                  >{{ fileName }}
-                  @if (fileSize) {
-                    <small>{{ fileSize }}</small>
-                  }
-                </span>
-                <button type="button" class="pv-link" (click)="removeFile()">Changer</button>
-              </div>
-            } @else {
-              <label class="pv-drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
-                <input type="file" accept="video/*" (change)="onFileChange($event)" />
-                <i class="ri-upload-cloud-2-line"></i>
-                <strong>Choisir la vidéo</strong>
-                <span>ou la glisser ici, 512 Mo maximum</span>
-              </label>
-            }
-            @if (fileError) {
-              <p class="pv-error">{{ fileError }}</p>
-            }
-          </section>
+            <div class="pv-field">
+                <span class="pv-label"><span class="pv-num">1</span> Choisissez votre vidéo</span>
 
-          <section class="card pv-panel">
-            <div>
-              <label for="pv_title" class="form-label">Titre</label>
-              <input
-                id="pv_title"
-                type="text"
-                class="form-control"
-                autocomplete="off"
-                placeholder="Nouvelle chanson : MUITA"
-                formControlName="title"
-              />
-            </div>
+                <!-- Zone de dépôt -->
+                <label class="pv-drop" *ngIf="!previewUrl" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+                    <input type="file" accept="video/*" (change)="onFileChange($event)" hidden />
+                    <i class="ri-upload-cloud-2-line"></i>
+                    <strong>Cliquez ici pour choisir la vidéo</strong>
+                    <span>ou faites-la glisser dans ce cadre</span>
+                </label>
 
-            <div>
-              <label for="pv_description" class="form-label pv-label">
-                Texte de la publication
-                <small [class.is-full]="descriptionLength >= maxDescription"
-                  >{{ descriptionLength }} / {{ maxDescription }}</small
-                >
-              </label>
-              <textarea
-                id="pv_description"
-                class="form-control"
-                rows="4"
-                [maxlength]="maxDescription"
-                formControlName="description"
-              ></textarea>
-            </div>
-
-            <div>
-              <label for="pv_song" class="form-label pv-label">
-                Chanson à mettre en avant <small>facultatif</small>
-              </label>
-              @if (selectedSong) {
-                <div class="pv-song pv-song--chosen">
-                  @if (selectedSong.image) {
-                    <img [src]="selectedSong.image" alt="" />
-                  }
-                  <span class="pv-song__text">
-                    <strong>{{ selectedSong.title }}</strong>
-                    <small>Son lien sera ajouté à la fin du texte</small>
-                  </span>
-                  <button type="button" class="pv-link" (click)="clearSong()">Retirer</button>
+                <!-- Aperçu -->
+                <div class="pv-preview" *ngIf="previewUrl">
+                    <video [src]="previewSafeUrl" controls playsinline></video>
+                    <div class="pv-preview__info">
+                        <i class="ri-film-line"></i>
+                        <span class="pv-preview__name">{{ fileName }}</span>
+                        <span class="pv-preview__size">{{ fileSize }}</span>
+                        <button type="button" class="btn btn-outline-secondary" (click)="removeFile()"
+                            [disabled]="isLoading">Changer</button>
+                    </div>
                 </div>
-              } @else {
-                <div class="pv-search">
-                  <i class="ri-search-line"></i>
-                  <input
-                    id="pv_song"
-                    type="text"
-                    class="form-control"
-                    autocomplete="off"
-                    placeholder="Titre de la chanson…"
-                    [value]="songQuery"
-                    (focus)="songListOpen = true"
-                    (input)="songQuery = $any($event.target).value; songListOpen = true"
-                    (blur)="closeSongList()"
-                    (keydown.enter)="
-                      $event.preventDefault(); songMatches[0] && selectSong(songMatches[0])
-                    "
-                    (keydown.escape)="songListOpen = false"
-                  />
-                  @if (songListOpen) {
-                    <ul class="pv-song-list">
-                      @for (song of songMatches; track song.slug) {
-                        <li>
-                          <button
-                            type="button"
-                            class="pv-song"
-                            (mousedown)="$event.preventDefault()"
-                            (click)="selectSong(song)"
-                          >
-                            @if (song.image) {
-                              <img [src]="song.image" alt="" />
-                            }
-                            <span class="pv-song__text">
-                              <strong>{{ song.title }}</strong>
-                              <small>{{ song.artist }}</small>
-                            </span>
-                          </button>
-                        </li>
-                      } @empty {
-                        <li class="pv-song-list__empty">Aucune chanson trouvée.</li>
-                      }
-                    </ul>
-                  }
-                </div>
-              }
+                <p class="pv-error" *ngIf="fileError">{{ fileError }}</p>
             </div>
 
-            <div>
-              <span class="form-label pv-label" id="pv_networks">Réseaux</span>
-              @if (networksLoading) {
-                <p class="pv-hint">Chargement des réseaux…</p>
-              } @else if (availablePlatforms.length) {
-                <div class="pv-targets" role="group" aria-labelledby="pv_networks">
-                  @for (p of availablePlatforms; track p.id) {
-                    <button
-                      type="button"
-                      class="pv-target"
-                      [class.is-on]="p.selected"
-                      [attr.aria-pressed]="p.selected"
-                      (click)="togglePlatform(p.id)"
-                    >
-                      <i [class]="p.icon"></i> {{ p.name }}
-                      <i
-                        class="pv-target__check"
-                        [class]="p.selected ? 'ri-check-line' : 'ri-add-line'"
-                      ></i>
+            <div class="pv-field">
+                <label for="pv_title" class="pv-label"><span class="pv-num">2</span> Donnez-lui un titre</label>
+                <input id="pv_title" type="text" class="form-control" placeholder="Ex. Nouvelle chanson : MUITA"
+                    formControlName="title" />
+                <p class="pv-error" *ngIf="videoForm.get('title')?.touched && videoForm.get('title')?.invalid">
+                    Saisissez un titre.</p>
+            </div>
+
+            <div class="pv-field">
+                <label for="pv_description" class="pv-label"><span class="pv-num">3</span> Écrivez le texte de la
+                    publication</label>
+                <textarea id="pv_description" class="form-control" rows="4" [maxlength]="maxDescription"
+                    placeholder="Le texte que les gens liront avec votre vidéo"
+                    formControlName="description"></textarea>
+                <div class="pv-counter">
+                    <span class="pv-error"
+                        *ngIf="videoForm.get('description')?.touched && videoForm.get('description')?.hasError('required')">
+                        Saisissez un texte.</span>
+                    <span class="ms-auto">{{ descriptionLength }} caractères sur {{ maxDescription }}</span>
+                </div>
+            </div>
+
+            <div class="pv-field">
+                <label for="pv_song" class="pv-label"><span class="pv-num">4</span> Une chanson à mettre en avant ?
+                    <span class="pv-optional">(facultatif)</span></label>
+
+                <!-- Chanson choisie -->
+                <div class="pv-song pv-song--chosen" *ngIf="selectedSong; else songSearch">
+                    <img *ngIf="selectedSong.image" [src]="selectedSong.image" alt="" />
+                    <span class="pv-song__text"><strong>{{ selectedSong.title }}</strong>
+                        <small>{{ selectedSong.artist }}</small></span>
+                    <button type="button" class="btn btn-outline-secondary" (click)="clearSong()"
+                        [disabled]="isLoading">Retirer</button>
+                </div>
+
+                <!-- Recherche -->
+                <ng-template #songSearch>
+                    <div class="pv-song-search">
+                        <i class="ri-search-line"></i>
+                        <input id="pv_song" type="text" class="form-control" autocomplete="off"
+                            placeholder="Tapez le titre de la chanson…" [value]="songQuery" [disabled]="isLoading"
+                            (focus)="songListOpen = true"
+                            (input)="songQuery = $any($event.target).value; songListOpen = true" (blur)="closeSongList()"
+                            (keydown.enter)="$event.preventDefault(); songMatches[0] && selectSong(songMatches[0])"
+                            (keydown.escape)="songListOpen = false" />
+                        <ul class="pv-song-list" *ngIf="songListOpen">
+                            <li *ngFor="let song of songMatches">
+                                <button type="button" class="pv-song" (mousedown)="$event.preventDefault()"
+                                    (click)="selectSong(song)">
+                                    <img *ngIf="song.image" [src]="song.image" alt="" />
+                                    <span class="pv-song__text"><strong>{{ song.title }}</strong>
+                                        <small>{{ song.artist }}</small></span>
+                                </button>
+                            </li>
+                            <li class="pv-song-list__empty" *ngIf="!songMatches.length">Aucune chanson trouvée.</li>
+                        </ul>
+                    </div>
+                </ng-template>
+                <p class="pv-hint">Le lien de la chanson sera ajouté tout seul à la fin de votre texte. Si la vidéo ne
+                    parle pas d'une chanson, passez à l'étape 5.</p>
+            </div>
+
+            <div class="pv-field">
+                <span class="pv-label"><span class="pv-num">5</span> Où voulez-vous la publier ?</span>
+                <div class="pv-targets" *ngIf="availablePlatforms.length; else noNetwork">
+                    <button type="button" *ngFor="let p of availablePlatforms" class="pv-target"
+                        [class.is-on]="p.selected" [attr.aria-pressed]="p.selected" [disabled]="isLoading"
+                        (click)="togglePlatform(p.id)">
+                        <i [class]="p.selected ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'"></i>
+                        <i [class]="p.icon"></i> {{ p.name }}
                     </button>
-                  }
                 </div>
-              } @else {
-                <p class="pv-error">
-                  {{ networksError || "Aucun réseau n'est connecté pour le moment." }}
+                <ng-template #noNetwork>
+                    <p class="pv-error" *ngIf="networksError || platforms[0].configured === false">
+                        {{ networksError || 'Aucun réseau social n\'est connecté pour le moment.' }}</p>
+                </ng-template>
+                <p class="pv-hint" *ngIf="availablePlatforms.length">Tout est coché d'avance : cliquez sur un réseau
+                    pour le retirer.</p>
+                <p class="pv-hint" *ngIf="availablePlatforms.length && unavailableNames.length">Pas connecté pour le
+                    moment : {{ unavailableNames.join(', ') }}. Pour l'ajouter, connectez le compte sur
+                    <a href="https://app.upload-post.com/manage-users" target="_blank" rel="noopener">Upload-Post</a>,
+                    puis rechargez cette page.</p>
+                <p class="pv-hint pv-already" *ngIf="duplicateNames">
+                    <i class="ri-information-line"></i> Cette vidéo est déjà sur : {{ duplicateNames }}. Elle y
+                    apparaîtra une deuxième fois si vous laissez ces réseaux cochés.
+                    <button type="button" class="btn btn-outline-secondary" *ngIf="hasNewNetworks" [disabled]="isLoading"
+                        (click)="keepNewNetworks()">Garder seulement les autres réseaux</button>
                 </p>
-              }
-              @if (alreadySent.length) {
-                <p class="pv-hint" [class.is-warn]="duplicates.length">
-                  @if (duplicates.length) {
-                    La vidéo apparaîtra une deuxième fois sur : {{ namesOf(duplicates) }}.
-                  } @else {
-                    Déjà envoyée sur : {{ namesOf(alreadySent) }}.
-                  }
-                </p>
-              }
-              @if (unavailableNames.length && !networksError) {
-                <p class="pv-hint">
-                  Non connectés : {{ unavailableNames.join(', ') }}.
-                  <a href="https://app.upload-post.com/manage-users" target="_blank" rel="noopener"
-                    >Connecter un réseau</a
-                  >
-                </p>
-              }
             </div>
 
             <div class="pv-actions">
-              <button class="btn pv-btn" type="submit" [disabled]="!!missing">
-                <i class="ri-send-plane-fill"></i>
-                @if (selectedNetworks.length) {
-                  Publier sur {{ selectedNetworks.length }} réseau{{
-                    selectedNetworks.length > 1 ? 'x' : ''
-                  }}
-                } @else {
-                  Publier
-                }
-              </button>
-              @if (missing) {
-                <span class="pv-hint">Il manque : {{ missing }}.</span>
-              }
-              @if (hasContent) {
-                <button class="pv-link pv-actions__clear" type="button" (click)="reset()">
-                  Tout effacer
+                <button class="btn pv-submit" type="submit" [disabled]="videoForm.invalid || isLoading || !selectedNetworks.length">
+                    <span *ngIf="isLoading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <i *ngIf="!isLoading" class="ri-send-plane-fill"></i>
+                    {{ isLoading ? 'Publication en cours…' : 'Publier la vidéo' }}
                 </button>
-              }
+                <button class="btn btn-outline-secondary" type="button" (click)="reset()"
+                    [disabled]="isLoading">Tout effacer</button>
             </div>
-            @if (formError) {
-              <p class="pv-error" role="alert">{{ formError }}</p>
-            }
-          </section>
-        </form>
-      }
-
-      <!-- ==================== Envoi en cours ==================== -->
-      @if (sending) {
-        <section class="card pv-panel pv-center" role="status">
-          @if (step === 'upload') {
-            <h2>Envoi de la vidéo… {{ progress }} %</h2>
-            <div class="pv-progress"><span [style.width.%]="progress"></span></div>
-            <p>Gardez cette page ouverte jusqu'à la fin de l'envoi.</p>
-          } @else {
-            <span class="spinner-border" aria-hidden="true"></span>
-            <h2>Publication sur vos réseaux…</h2>
-            <p>
-              Cela prend quelques minutes. Vous pouvez quitter cette page : le résultat sera dans «
-              Déjà publiées ».
+            <p class="pv-hint" *ngIf="!isLoading && missing.length">Pour pouvoir publier, il manque :
+                {{ missing.join(', ') }}.</p>
+            <p class="pv-wait" *ngIf="isLoading">
+                <i class="ri-time-line"></i> Votre vidéo est en route : cela peut prendre plusieurs minutes. Restez sur
+                cette page pour voir le résultat.
             </p>
-          }
-        </section>
-      }
 
-      <!-- ==================== Résultat ==================== -->
-      @if (step === 'result') {
-        <section class="card pv-panel pv-center" role="status">
-          <i
-            [class]="
-              'pv-outcome pv-outcome--' +
-              outcome +
-              (outcome === 'success'
-                ? ' ri-checkbox-circle-fill'
-                : outcome === 'partial'
-                  ? ' ri-error-warning-line'
-                  : ' ri-close-circle-line')
-            "
-          ></i>
-          <h2>{{ outcomeMessage }}</h2>
-          @if (results.length) {
-            <ul class="pv-results">
-              @for (r of results; track r.network) {
-                <li>
-                  <i [class]="platformOf(r.network)?.icon"></i>
-                  <strong>{{ nameOf(r.network) }}</strong>
-                  @if (r.status === 'ok') {
-                    @if (r.url) {
-                      <a [href]="r.url" target="_blank" rel="noopener">Voir la publication</a>
-                    } @else {
-                      <span>publiée</span>
-                    }
-                  } @else {
-                    <span [class]="isUncertain(r) ? 'is-warn' : 'is-error'">{{
-                      problemOf(r)
-                    }}</span>
-                  }
-                </li>
-              }
-            </ul>
-          }
-          <div class="pv-actions">
-            @if (outcome === 'error') {
-              <button type="button" class="btn pv-btn" (click)="step = 'form'">
-                Revenir au formulaire
-              </button>
-            } @else {
-              @if (failedOn(results).length) {
-                <button type="button" class="btn pv-btn" (click)="retry()">
-                  Réessayer sur {{ namesOf(failedOn(results)) }}
-                </button>
-              }
-              <button
-                type="button"
-                class="btn pv-btn"
-                [class.pv-btn--soft]="failedOn(results).length"
-                (click)="reset()"
-              >
-                Publier une autre vidéo
-              </button>
-            }
-          </div>
-        </section>
-      }
-    } @else {
-      <!-- ==================== Déjà publiées ==================== -->
-      <div class="pv-list">
-        @for (post of visibleHistory; track post.id) {
-          <article class="card pv-post">
-            @if (post.videoUrl) {
-              <button
-                type="button"
-                class="pv-post__thumb"
-                [attr.aria-label]="'Regarder ' + post.title"
-                [attr.aria-expanded]="playing === post.id"
-                (click)="playing = playing === post.id ? 0 : post.id"
-              >
-                <video
-                  [src]="post.videoUrl + '#t=0.1'"
-                  preload="metadata"
-                  muted
-                  playsinline
-                ></video>
-                <i [class]="playing === post.id ? 'ri-close-line' : 'ri-play-fill'"></i>
-              </button>
-            } @else {
-              <span class="pv-post__thumb"><i class="ri-film-line"></i></span>
-            }
-            <div class="pv-post__body">
-              <h2>{{ post.title }}</h2>
-              <p class="pv-post__text">{{ post.description }}</p>
-              @if (isRunning(post)) {
-                <p class="is-warn">Publication en cours…</p>
-              } @else if (post.status === 'running') {
-                <p class="is-warn">Résultat inconnu : vérifiez sur vos réseaux.</p>
-              } @else if (post.status === 'failed') {
-                <p class="is-error">Non publiée. {{ post.error }}</p>
-              }
-              <p class="pv-post__networks">
-                <span>{{ postDate(post) }}</span>
-                @for (r of post.results; track r.network) {
-                  @if (r.status === 'ok') {
-                    @if (r.url) {
-                      <a [href]="r.url" target="_blank" rel="noopener">{{ nameOf(r.network) }}</a>
-                    } @else {
-                      <span>{{ nameOf(r.network) }}</span>
-                    }
-                  }
-                }
-              </p>
-              @for (r of post.results; track r.network) {
-                @if (r.status !== 'ok') {
-                  <p [class]="isUncertain(r) ? 'is-warn' : 'is-error'">
-                    {{ nameOf(r.network) }} : {{ problemOf(r) }}
-                  </p>
-                }
-              }
+            <!-- Résultat de la dernière publication : juste sous le bouton, là où l'on regarde -->
+            <div class="pv-status" *ngIf="status !== 'idle'" [class.pv-status--error]="status === 'error'"
+                [class.pv-status--partial]="status === 'partial'" role="status">
+                <div class="pv-status__head">
+                    <i [class]="status === 'success' ? 'ri-checkbox-circle-fill' : status === 'partial' ? 'ri-error-warning-line' : 'ri-close-circle-line'"></i>
+                    <span>{{ statusMessage }}</span>
+                    <button type="button" class="pv-status__close" (click)="status = 'idle'; results = []" aria-label="Fermer">
+                        <i class="ri-close-line"></i>
+                    </button>
+                </div>
+                <!-- Détail par réseau -->
+                <ul class="pv-results" *ngIf="results.length">
+                    <li *ngFor="let r of results" [class]="'pv-results__item is-' + r.status">
+                        <i [class]="r.icon"></i>
+                        <strong>{{ r.name }}</strong>
+                        <span class="pv-results__msg">
+                            <ng-container [ngSwitch]="r.status">
+                                <ng-container *ngSwitchCase="'ok'">Publiée</ng-container>
+                                <ng-container *ngSwitchCase="'error'">Échec : {{ r.message }}</ng-container>
+                                <ng-container *ngSwitchDefault>Ignoré : {{ r.message }}</ng-container>
+                            </ng-container>
+                        </span>
+                        <a *ngIf="r.url" [href]="r.url" target="_blank" rel="noopener">Voir <i class="ri-external-link-line"></i></a>
+                    </li>
+                </ul>
             </div>
-            @if (!isRunning(post)) {
-              <button
-                type="button"
-                class="btn pv-btn pv-btn--soft"
-                [disabled]="sending"
-                (click)="reuse(post)"
-              >
-                {{
-                  !post.videoUrl
-                    ? 'Reprendre le texte'
-                    : post.status === 'failed' || failedOn(post.results).length
-                      ? 'Réessayer'
-                      : 'Republier'
-                }}
-              </button>
-            }
-            @if (playing === post.id) {
-              <video
-                class="pv-post__player"
-                [src]="post.videoUrl"
-                controls
-                autoplay
-                playsinline
-              ></video>
-            }
-          </article>
-        } @empty {
-          <div class="card pv-panel pv-center">
-            @if (historyError) {
-              <h2>La liste n'a pas pu être chargée</h2>
-              <button type="button" class="btn pv-btn" (click)="getHistory()">Réessayer</button>
-            } @else {
-              <h2>Aucune vidéo pour le moment</h2>
-              <p>Vos publications apparaîtront ici, avec un lien vers chaque réseau.</p>
-            }
-          </div>
-        }
-        @if (history.length > historyShown) {
-          <button type="button" class="btn pv-btn pv-btn--soft" (click)="showMoreHistory()">
-            Voir plus
-          </button>
-        }
-      </div>
-    }
-  </div>
+        </form>
+
+        <!-- Vidéos déjà publiées -->
+        <div class="card pv-history">
+            <h2 class="pv-history__title"><i class="ri-history-line"></i> Vidéos déjà publiées</h2>
+            <p class="pv-hint">« Republier » remplit le formulaire ci-dessus : vous pouvez changer le texte et les réseaux,
+                rien ne part avant votre clic sur « Publier la vidéo ».</p>
+            <p class="pv-error" *ngIf="historyError">La liste n'a pas pu être chargée. Rechargez la page dans un instant.</p>
+            <p class="pv-hint" *ngIf="!historyError && !history.length">Aucune vidéo pour le moment.</p>
+
+            <article class="pv-post" *ngFor="let post of visibleHistory; trackBy: trackPost">
+                <video *ngIf="post.videoUrl; else noFile" class="pv-post__media" [src]="post.videoUrl + '#t=0.1'"
+                    preload="metadata" controls playsinline></video>
+                <ng-template #noFile><span class="pv-post__media pv-post__media--none"><i class="ri-film-line"></i></span></ng-template>
+
+                <div class="pv-post__body">
+                    <strong class="pv-post__title">{{ post.title }}</strong>
+                    <small>{{ postDate(post) }}</small>
+                    <p class="pv-post__text">{{ post.description }}</p>
+                    <p class="pv-post__state" *ngIf="post.status === 'running'">Publication en cours…</p>
+                    <p class="pv-error" *ngIf="post.status === 'failed'">Échec : {{ post.error }}</p>
+                    <div class="pv-post__networks" *ngIf="post.results.length">
+                        <ng-container *ngFor="let r of post.results">
+                            <a *ngIf="r.status === 'ok' && r.url" [href]="r.url" target="_blank" rel="noopener"
+                                title="Voir la publication"><i [class]="platformOf(r.network)?.icon"></i>
+                                {{ platformOf(r.network)?.name }}</a>
+                            <span *ngIf="r.status === 'ok' && !r.url"><i [class]="platformOf(r.network)?.icon"></i>
+                                {{ platformOf(r.network)?.name }}</span>
+                            <span *ngIf="r.status !== 'ok'" class="is-error" [title]="r.message || ''"><i
+                                    [class]="platformOf(r.network)?.icon"></i> {{ platformOf(r.network)?.name }} : non
+                                publiée</span>
+                        </ng-container>
+                    </div>
+                    <div class="pv-post__actions" *ngIf="post.status !== 'running'">
+                        <button type="button" class="btn btn-outline-secondary" [disabled]="isLoading" (click)="reuse(post)">
+                            <i [class]="post.videoUrl ? 'ri-repeat-line' : 'ri-file-copy-line'"></i>
+                            {{ post.videoUrl ? 'Republier' : 'Reprendre le texte' }}</button>
+                        <small *ngIf="!post.videoUrl">Le fichier n'est pas sur le site : choisissez la vidéo sur votre
+                            ordinateur à l'étape 1.</small>
+                    </div>
+                </div>
+            </article>
+
+            <button type="button" class="btn btn-outline-secondary" *ngIf="history.length > historyShown"
+                (click)="showMoreHistory()">Voir plus de vidéos</button>
+        </div>
+    </div>
 </div>

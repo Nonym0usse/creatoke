@@ -36,11 +36,11 @@ export class ThemeService {
 
   /**
    * L'hébergeur met les CSS en cache un an : on reprend le code de version de la
-   * feuille principale (styles-<code>.css), qui change à chaque mise à jour.
+   * feuille principale (styles.<code>.css), qui change à chaque mise à jour.
    */
   private cacheBuster(): string {
-    const main = document.querySelector('link[href^="styles-"]')?.getAttribute('href') ?? '';
-    const code = main.match(/^styles-([^.]+)\.css/)?.[1];
+    const main = document.querySelector('link[href^="styles."]')?.getAttribute('href') ?? '';
+    const code = main.match(/^styles\.([^.]+)\.css/)?.[1];
     return code ? `?v=${code}` : '';
   }
 

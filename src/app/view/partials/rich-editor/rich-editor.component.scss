@@ -1,13 +1,12 @@
-// Couleurs de CKEditor 5, aux couleurs du site (suivent le mode sombre / clair). Depuis CKEditor 49, ses
-// couleurs de base sont calculées sur :root : posées plus bas, elles n'atteignent plus la zone de saisie.
-// « html:root » passe avant les valeurs par défaut de ckeditor5.css, quel que soit l'ordre de chargement.
-html:root {
+// Couleurs de CKEditor 5, aux couleurs du site (suivent le mode sombre / clair). Les variables sont posées
+// sur l'éditeur et sur .ck-body-wrapper (bulles de lien ajoutées dans <body>).
+.rich-editor,
+.ck-body-wrapper {
   --ck-color-base-foreground: var(--cr-surface-2);
   --ck-color-base-background: var(--cr-sunken);
   --ck-color-base-border: rgba(var(--cr-ink-rgb), 0.16);
   --ck-color-base-text: var(--cr-ink);
   --ck-color-text: var(--cr-ink);
-  --ck-content-font-color: var(--cr-ink);
   --ck-color-base-active: #8938d1;
   --ck-color-base-active-focus: #7a2fc0;
   --ck-color-focus-border: #8938d1;

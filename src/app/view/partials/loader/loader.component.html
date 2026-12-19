@@ -1,17 +1,16 @@
+
 <!-- Start:: loader [[ Find at scss/framework/loader.scss ]] -->
-@if (loading) {
-  <div id="loader">
+<div id="loader" *ngIf="loading">
     <div class="loader">
-      <div class="loader__eq mx-auto">
-        <span></span>
-        <span></span>
-        <span></span>
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <span class="loader__text mt-2">Chargement</span>
+        <div class="loader__eq mx-auto">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <span class="loader__text mt-2">Chargement</span>
     </div>
-  </div>
-}
+</div>
 <!-- End:: loader -->

@@ -1,5 +1,5 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { Subject, takeUntil } from 'rxjs';
@@ -8,56 +8,26 @@ import { SongService } from '../../../../core/services/api/song.service';
 import { CategoryService } from '../../../../core/services/api/category.service';
 import { UploadService } from '../../../../core/utils/upload';
 import { NotifyService } from '../../../../core/services/global/notify.service';
+import { DEFAULT_SECTIONS, Section, SectionService } from '../../../../core/services/api/section.service';
 import {
-  DEFAULT_SECTIONS,
-  Section,
-  SectionService,
-} from '../../../../core/services/api/section.service';
-import {
-  CREATOKE_OFFERS,
-  CategoryChoice,
-  MAX_UPLOAD_MB,
-  MEDIA_BLOCKS,
-  MediaBlock,
-  Offer,
-  SONG_OFFERS,
-  blockVisible,
-  toChoices,
-  fileNameFromUrl,
-  spotifyEmbed,
-  spotifyOk,
-  youtubeId,
-  youtubePreview,
+  CREATOKE_OFFERS, CategoryChoice, MAX_UPLOAD_MB, MEDIA_BLOCKS, MediaBlock, Offer, SONG_OFFERS,
+  blockVisible, toChoices, fileNameFromUrl, spotifyEmbed, spotifyOk, youtubeId, youtubePreview,
 } from '../../song/song-form';
 
 type OuiNon = 'oui' | 'non';
 
-const PRICE_FIELDS = [
-  'price_base',
-  'price_premium',
-  'price_base_creatoke',
-  'price_premium_creatoke',
-];
-const FILE_FIELDS = [
-  'url',
-  'creatoke',
-  'chanson_mp3',
-  'chanson_wav',
-  'creatoke_mp3',
-  'creatoke_wav',
-];
+const PRICE_FIELDS = ['price_base', 'price_premium', 'price_base_creatoke', 'price_premium_creatoke'];
+const FILE_FIELDS = ['url', 'creatoke', 'chanson_mp3', 'chanson_wav', 'creatoke_mp3', 'creatoke_wav'];
 
 @Component({
   selector: 'app-modify',
   templateUrl: './modify.component.html',
   styleUrls: ['../../song/song-form.scss', './modify.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
 })
 export class ModifyComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
-  musicForm: UntypedFormGroup;
+  musicForm: FormGroup;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   song: any = null;
   notFound = false;
@@ -86,7 +56,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
   isDeleting = false;
 
   constructor(
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     private router: Router,
     private categoryService: CategoryService,
     private songService: SongService,
@@ -130,9 +100,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
       const slug = param['slug'];
       if (slug) this.loadSong(slug);
     });
-    this.categoryService
-      .getBackgroundImg()
-      .then((r) => (this.picturebackground = r.data?.[0]?.picture ?? ''));
+    this.categoryService.getBackgroundImg().then((r) => (this.picturebackground = r.data?.[0]?.picture ?? ''));
     this.docTitle.setTitle('Créatoke | Modifier une chanson');
   }
 
@@ -140,11 +108,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     Object.values(this.audioMap).forEach((a) => {
-      try {
-        a.pause();
-      } catch {
-        /* ignore */
-      }
+      try { a.pause(); } catch { /* ignore */ }
     });
   }
 
@@ -178,9 +142,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
       isLicenceBaseCreatoke: ouiNon(s.isLicenceBaseCreatoke),
       isPremiumCreatoke: ouiNon(s.isPremiumCreatoke),
       // « 4.00 » → « 4 » ; un prix absent reste vide (ne devient pas 0, donc pas gratuit).
-      ...Object.fromEntries(
-        PRICE_FIELDS.map((f) => [f, clean(s[f]) === '' ? '' : String(Number(s[f]))])
-      ),
+      ...Object.fromEntries(PRICE_FIELDS.map((f) => [f, clean(s[f]) === '' ? '' : String(Number(s[f]))])),
       youtubeURL: clean(s.youtubeURL),
       spotifyURL: clean(s.spotifyURL),
     });
@@ -243,11 +205,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
   }
 
   get hasChanges(): boolean {
-    return (
-      this.musicForm.dirty ||
-      Object.keys(this.downloadUrls).length > 0 ||
-      Object.keys(this.removed).length > 0
-    );
+    return this.musicForm.dirty || Object.keys(this.downloadUrls).length > 0 || Object.keys(this.removed).length > 0;
   }
 
   // ---- Fichiers ----
@@ -274,16 +232,9 @@ export class ModifyComponent implements OnInit, OnDestroy {
   }
 
   blocksOf(group: 'chanson' | 'creatoke'): MediaBlock[] {
-    return this.cached(
-      'blocks-' + group,
-      [
-        this.category,
-        this.isExclu,
-        Boolean(this.section?.has_creatoke),
-        ...FILE_FIELDS.map((k) => !!this.savedUrl(k)),
-      ].join('|'),
-      () => this.mediaBlocks.filter((b) => b.group === group && this.showBlock(b))
-    );
+    return this.cached('blocks-' + group,
+      [this.category, this.isExclu, Boolean(this.section?.has_creatoke), ...FILE_FIELDS.map((k) => !!this.savedUrl(k))].join('|'),
+      () => this.mediaBlocks.filter((b) => b.group === group && this.showBlock(b)));
   }
 
   trackByBlock(_: number, b: MediaBlock): string {
@@ -293,10 +244,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
   togglePlay(key: string): void {
     if (this.playingMap[key]) {
       const audio = this.audioMap[key];
-      if (audio) {
-        audio.pause();
-        audio.currentTime = 0;
-      }
+      if (audio) { audio.pause(); audio.currentTime = 0; }
       this.playingMap[key] = false;
       return;
     }
@@ -338,9 +286,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
     input.value = ''; // permet de choisir à nouveau le même fichier
 
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      this.notify.warning(
-        `Ce fichier est trop lourd (${Math.round(file.size / 1024 / 1024)} Mo). La limite est de ${MAX_UPLOAD_MB} Mo.`
-      );
+      this.notify.warning(`Ce fichier est trop lourd (${Math.round(file.size / 1024 / 1024)} Mo). La limite est de ${MAX_UPLOAD_MB} Mo.`);
       return;
     }
 
@@ -351,9 +297,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
     this.progress[key] = 0;
     this.activeUploads++;
 
-    const { progress$, downloadUrl$ } = this.uploader.startUpload(file, key, 'songs', {
-      resizeImages: key === 'image',
-    });
+    const { progress$, downloadUrl$ } = this.uploader.startUpload(file, key, 'songs', { resizeImages: key === 'image' });
     progress$.pipe(takeUntil(this.destroy$)).subscribe((p) => (this.progress[key] = p));
     downloadUrl$.pipe(takeUntil(this.destroy$)).subscribe({
       next: (url: string) => {
@@ -365,9 +309,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
         this.activeUploads--;
         delete this.progress[key];
         delete this.newFileNames[key];
-        this.notify.error(
-          `L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et choisissez le fichier à nouveau.`
-        );
+        this.notify.error(`L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et choisissez le fichier à nouveau.`);
       },
     });
   }
@@ -389,32 +331,20 @@ export class ModifyComponent implements OnInit, OnDestroy {
     const key = ['category', 'title', 'artist', 'description'].map((n) => +this.filled(n)).join('');
     return this.cached('missing', key, () => {
       const list: { label: string; step: string }[] = [];
-      if (!this.filled('title'))
-        list.push({ label: 'Le titre de la chanson est vide', step: 'step-info' });
-      if (!this.filled('artist'))
-        list.push({ label: "Le nom de l'artiste est vide", step: 'step-info' });
-      if (!this.filled('description'))
-        list.push({ label: 'La description est vide', step: 'step-texts' });
+      if (!this.filled('title')) list.push({ label: 'Le titre de la chanson est vide', step: 'step-info' });
+      if (!this.filled('artist')) list.push({ label: 'Le nom de l\'artiste est vide', step: 'step-info' });
+      if (!this.filled('description')) list.push({ label: 'La description est vide', step: 'step-texts' });
       return list;
     });
   }
 
   /** Offres proposées sans leur fichier : le client paierait sans rien recevoir. */
   get offersMissingFile(): Offer[] {
-    const offers = [
-      ...(this.showSongPrices ? this.songOffers : []),
-      ...(this.hasCreatoke ? this.creatokeOffers : []),
-    ];
-    const key = [
-      this.isExclu,
-      this.category,
-      ...[...this.songOffers, ...this.creatokeOffers].map(
-        (o) => this.value(o.show) + (this.fileUrl(o.file) ? 1 : 0)
-      ),
-    ].join('|');
-    return this.cached('offers', key, () =>
-      offers.filter((o) => this.value(o.show) === 'oui' && !this.fileUrl(o.file))
-    );
+    const offers = [...(this.showSongPrices ? this.songOffers : []), ...(this.hasCreatoke ? this.creatokeOffers : [])];
+    const key = [this.isExclu, this.category, ...[...this.songOffers, ...this.creatokeOffers]
+      .map((o) => this.value(o.show) + (this.fileUrl(o.file) ? 1 : 0))].join('|');
+    return this.cached('offers', key,
+      () => offers.filter((o) => this.value(o.show) === 'oui' && !this.fileUrl(o.file)));
   }
 
   get youtubePreviewId(): string {
@@ -432,9 +362,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
   // ---- Enregistrer ----
   async save(): Promise<void> {
     if (!this.musicForm.valid) {
-      this.notify.warning(
-        'Il manque des informations obligatoires : regardez la liste en bas de la page.'
-      );
+      this.notify.warning('Il manque des informations obligatoires : regardez la liste en bas de la page.');
       return;
     }
     const v = this.musicForm.getRawValue();
@@ -454,10 +382,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
       this.router.navigate(['/manage']);
     } catch (error) {
       console.error('Error modifying song:', error);
-      this.notify.error(
-        "Les modifications n'ont pas pu être enregistrées. Vos changements sont toujours là : réessayez dans un instant.",
-        { title: 'Enregistrement impossible' }
-      );
+      this.notify.error('Les modifications n\'ont pas pu être enregistrées. Vos changements sont toujours là : réessayez dans un instant.', { title: 'Enregistrement impossible' });
     } finally {
       this.isSaving = false;
     }
@@ -469,8 +394,7 @@ export class ModifyComponent implements OnInit, OnDestroy {
     const name = this.song.title;
     const ok = await this.notify.confirm({
       title: `Supprimer « ${name} » ?`,
-      message:
-        'La chanson disparaîtra du site, avec ses fichiers audio et sa pochette. Cette action est définitive : elle ne pourra pas être récupérée.',
+      message: 'La chanson disparaîtra du site, avec ses fichiers audio et sa pochette. Cette action est définitive : elle ne pourra pas être récupérée.',
       confirmLabel: 'Supprimer définitivement',
       danger: true,
     });
@@ -488,10 +412,6 @@ export class ModifyComponent implements OnInit, OnDestroy {
     }
   }
 
-  openModal(): void {
-    this.display = 'block';
-  }
-  onCloseHandled(): void {
-    this.display = 'none';
-  }
+  openModal(): void { this.display = 'block'; }
+  onCloseHandled(): void { this.display = 'none'; }
 }

@@ -1,129 +1,50 @@
-<section class="co" aria-labelledby="co_title">
-  <header class="co-head">
-    <h2 id="co_title">Commentaires</h2>
-    @if (average) {
-      <p>
-        <i class="ri-star-fill"></i> <strong>{{ average }}</strong> sur 5 ·
-        {{ comments.length }} avis
-      </p>
-    }
-  </header>
-
-  <div class="co-layout" [class.co-layout--split]="comments.length">
-    @if (comments.length) {
-      <div class="co-list">
-        @for (post of comments.slice(0, shown); track post.id) {
-          <article class="card co-item">
-            <span class="co-item__avatar" aria-hidden="true">{{ post.initial }}</span>
-            <div>
-              <div class="co-item__head">
-                <strong>{{ post.name }}</strong>
-                @if (post.rating) {
-                  <span class="co-stars" role="img" [attr.aria-label]="post.rating + ' sur 5'">
-                    @for (i of stars; track i) {
-                      <i [class]="i <= post.rating ? 'ri-star-fill' : 'ri-star-line'"></i>
-                    }
-                  </span>
-                }
-                <small>{{ post.date }}</small>
-              </div>
-              <p>{{ post.comment }}</p>
+<!-- Start:: section [[ Find at scss/framework/section.scss ]] -->
+<div class="section" style="padding-top: 20px;">
+    <div class="section__head">
+        <h3 class="mb-0">Commentaires</h3>
+    </div>
+    <div class="row">
+        <div class="col-xl-8">
+            <form class="row mb-5" [formGroup]="form">
+                <div class="col-12 mb-3 d-flex align-items-center">
+                    <span class="form-label mb-0">Votre note:</span>
+                    <div class="ps-2">
+                        <select class="form-select" style="min-width: 100px;" aria-label="Select ratings" formControlName="ratings">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-6 mb-3">
+                    <input type="text" class="form-control" placeholder="Votre pseudo..." formControlName="name">
+                </div>
+                <div class="col-6 mb-3">
+                    <input type="text" class="form-control" placeholder="Votre e-mail..." formControlName="email">
+                </div>
+                <div class="col-12 mb-4">
+                    <textarea name="comment" id="comment" cols="30" rows="4" class="form-control" placeholder="Votre commentaire..." formControlName="comment"></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="button" class="btn btn-custom" (click)="createComment()" style="min-width: 160px;" [disabled]="form.invalid">Commenter</button>
+                </div>
+            </form>
+            <div class="avatar avatar--lg align-items-start" style="min-height: 160px" *ngFor="let post of comments">
+                <div class="avatar__image">
+                    <img src="./assets/images/users/users.png" alt="user">
+                </div>
+                <div class="avatar__content">
+                    <span class="avatar__title mb-1">{{post.name}}</span>
+                    <span class="avatar__subtitle mb-2">{{post.created_at}}</span>
+                    <div class="text-warning d-flex mb-1">
+                      <i class="ri-star-fill" *ngFor="let i of getStarsArray(post.ratings)"></i>
+                    </div>
+                    <p>{{post.comment}}</p>
+                </div>
             </div>
-          </article>
-        }
-        @if (comments.length > shown) {
-          <button type="button" class="btn co-more" (click)="shown = comments.length">
-            Voir les {{ comments.length }} avis
-          </button>
-        }
-      </div>
-    }
-
-    <form class="card co-form" [formGroup]="form" (ngSubmit)="createComment()" novalidate>
-      <div>
-        <h3>Donnez votre avis</h3>
-        @if (loadError) {
-          <p class="co-hint">Les avis déjà publiés n'ont pas pu être chargés.</p>
-        } @else if (loaded && !comments.length) {
-          <p class="co-hint">Cette chanson n'a pas encore d'avis : le vôtre sera le premier.</p>
-        }
-      </div>
-
-      <fieldset>
-        <legend class="form-label">Votre note</legend>
-        <div class="co-rating" (mouseleave)="hovered = 0">
-          @for (i of stars; track i) {
-            <label [class.is-on]="i <= (hovered || form.value.ratings)" (mouseenter)="hovered = i">
-              <input type="radio" formControlName="ratings" [value]="i" />
-              <i class="ri-star-fill" aria-hidden="true"></i>
-              <span class="visually-hidden">{{ i }} sur 5, {{ labels[i - 1] }}</span>
-            </label>
-          }
-          <span class="co-rating__label" aria-hidden="true">{{
-            labels[(hovered || form.value.ratings) - 1]
-          }}</span>
         </div>
-        @if (invalid('ratings')) {
-          <p class="co-error">Choisissez une note.</p>
-        }
-      </fieldset>
-
-      <div class="co-fields">
-        <div>
-          <label class="form-label" for="co_name">Pseudo</label>
-          <input
-            id="co_name"
-            type="text"
-            class="form-control"
-            maxlength="40"
-            autocomplete="nickname"
-            formControlName="name"
-            [attr.aria-invalid]="invalid('name')"
-          />
-          @if (invalid('name')) {
-            <p class="co-error">Indiquez un pseudo.</p>
-          }
-        </div>
-        <div>
-          <label class="form-label co-label" for="co_email"
-            >E-mail <small>jamais affiché</small></label
-          >
-          <input
-            id="co_email"
-            type="email"
-            class="form-control"
-            maxlength="40"
-            autocomplete="email"
-            formControlName="email"
-            [attr.aria-invalid]="invalid('email')"
-          />
-          @if (invalid('email')) {
-            <p class="co-error">Indiquez une adresse e-mail valide.</p>
-          }
-        </div>
-      </div>
-
-      <div>
-        <label class="form-label co-label" for="co_text"
-          >Commentaire <small>{{ form.value.comment?.length || 0 }} / 1000</small></label
-        >
-        <textarea
-          id="co_text"
-          rows="4"
-          class="form-control"
-          maxlength="1000"
-          placeholder="Qu'avez-vous pensé de cette chanson ?"
-          formControlName="comment"
-          [attr.aria-invalid]="invalid('comment')"
-        ></textarea>
-        @if (invalid('comment')) {
-          <p class="co-error">Écrivez votre commentaire.</p>
-        }
-      </div>
-
-      <button type="submit" class="btn btn-primary" [disabled]="sending">
-        {{ sending ? 'Publication…' : 'Publier mon avis' }}
-      </button>
-    </form>
-  </div>
-</section>
+    </div>
+</div>
+<!-- End:: section -->

@@ -1,93 +1,54 @@
 <!-- Connexion à l'espace d'administration : carte centrée sur l'image de fond floutée -->
 <div class="login">
-  @if (picturebackground) {
-    <div
-      class="login__bg"
-      [style.background-image]="'url(&quot;' + picturebackground + '&quot;)'"
-    ></div>
-  }
+    <div class="login__bg" *ngIf="picturebackground" [style.background-image]="'url(&quot;' + picturebackground + '&quot;)'"></div>
 
-  <div class="login__card">
-    <img src="./assets/images/logos/logo.png" alt="Créatoké" class="login__logo" />
-    <h1>Administration</h1>
-    <p class="login__intro">Connectez-vous pour gérer le site.</p>
+    <div class="login__card">
+        <img src="./assets/images/logos/logo.png" alt="Créatoké" class="login__logo">
+        <h1>Administration</h1>
+        <p class="login__intro">Connectez-vous pour gérer le site.</p>
 
-    @if (passwordChanged && !message) {
-      <div class="login__success" role="status">
-        <i class="ri-checkbox-circle-line"></i
-        ><span>Votre mot de passe a été modifié. Connectez-vous avec le nouveau.</span>
-      </div>
-    }
+        <div class="login__success" *ngIf="passwordChanged && !message" role="status">
+            <i class="ri-checkbox-circle-line"></i><span>Votre mot de passe a été modifié. Connectez-vous avec le nouveau.</span>
+        </div>
 
-    @if (message) {
-      <div class="login__error" role="alert">
-        <i class="ri-error-warning-line"></i><span>{{ message }}</span>
-      </div>
-    }
+        <div class="login__error" *ngIf="message" role="alert">
+            <i class="ri-error-warning-line"></i><span>{{ message }}</span>
+        </div>
 
-    <form [formGroup]="form" (ngSubmit)="login()" novalidate>
-      <div>
-        <label class="login__input" [class.is-invalid]="showError('email')">
-          <i class="ri-mail-line"></i>
-          <input
-            type="email"
-            id="email"
-            formControlName="email"
-            autocomplete="username"
-            placeholder="Adresse e-mail"
-            aria-label="Adresse e-mail"
-          />
-        </label>
-        @if (showError('email')) {
-          <p class="login__field-error">
-            {{
-              form.get('email')?.hasError('required')
-                ? 'Saisissez votre adresse e-mail.'
-                : 'Adresse e-mail invalide.'
-            }}
-          </p>
-        }
-      </div>
+        <form [formGroup]="form" (ngSubmit)="login()" novalidate>
+            <div>
+                <label class="login__input" [class.is-invalid]="showError('email')">
+                    <i class="ri-mail-line"></i>
+                    <input type="email" id="email" formControlName="email" autocomplete="username"
+                        placeholder="Adresse e-mail" aria-label="Adresse e-mail">
+                </label>
+                <p class="login__field-error" *ngIf="showError('email')">
+                    {{ form.get('email')?.hasError('required') ? 'Saisissez votre adresse e-mail.' : 'Adresse e-mail invalide.' }}
+                </p>
+            </div>
 
-      <div>
-        <label class="login__input" [class.is-invalid]="showError('password')">
-          <i class="ri-lock-2-line"></i>
-          <input
-            [type]="showPassword ? 'text' : 'password'"
-            id="password"
-            formControlName="password"
-            autocomplete="current-password"
-            placeholder="Mot de passe"
-            aria-label="Mot de passe"
-          />
-          <button
-            type="button"
-            class="login__toggle"
-            (click)="showPassword = !showPassword"
-            [attr.aria-label]="
-              showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
-            "
-          >
-            <i [class]="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"></i>
-          </button>
-        </label>
-        @if (showError('password')) {
-          <p class="login__field-error">Saisissez votre mot de passe.</p>
-        }
-      </div>
+            <div>
+                <label class="login__input" [class.is-invalid]="showError('password')">
+                    <i class="ri-lock-2-line"></i>
+                    <input [type]="showPassword ? 'text' : 'password'" id="password" formControlName="password"
+                        autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+                    <button type="button" class="login__toggle" (click)="showPassword = !showPassword"
+                        [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+                        <i [class]="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"></i>
+                    </button>
+                </label>
+                <p class="login__field-error" *ngIf="showError('password')">Saisissez votre mot de passe.</p>
+            </div>
 
-      <p class="login__forgot">
-        <a routerLink="/mot-de-passe-oublie" class="login__link">Mot de passe oublié ?</a>
-      </p>
+            <p class="login__forgot"><a routerLink="/mot-de-passe-oublie" class="login__link">Mot de passe oublié ?</a></p>
 
-      <button type="submit" class="login__submit" [disabled]="form.invalid || loading">
-        @if (loading) {
-          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-        }
-        {{ loading ? 'Connexion…' : 'Se connecter' }}
-      </button>
-    </form>
-  </div>
+            <button type="submit" class="login__submit" [disabled]="form.invalid || loading">
+                <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                {{ loading ? 'Connexion…' : 'Se connecter' }}
+            </button>
+        </form>
 
-  <a routerLink="/" class="login__back"><i class="ri-arrow-left-line"></i> Retour au site</a>
+    </div>
+
+    <a routerLink="/" class="login__back"><i class="ri-arrow-left-line"></i> Retour au site</a>
 </div>

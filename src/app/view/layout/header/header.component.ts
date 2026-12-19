@@ -1,15 +1,5 @@
 // Angular
-import {
-  AfterViewInit,
-  Component,
-  Input,
-  OnInit,
-  ElementRef,
-  TemplateRef,
-  ViewChild,
-  OnDestroy,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { AfterViewInit, Component, Input, OnInit, ElementRef, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 // Services
@@ -21,13 +11,13 @@ import { ThemeService } from './../../../core/services/design/theme.service';
 import { Constant } from './../../../core/constants/constant';
 import { ApiConstant } from './../../../core/constants/api-constant';
 
+
 @Component({
   selector: 'app-header',
-  templateUrl: './header.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  templateUrl: './header.component.html'
 })
 export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
+
   // Input for header views
   @Input() headerView: any;
 
@@ -51,7 +41,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   brand = Constant.BRAND;
 
   active = Constant.ACTIVE;
-  imgProfile = '';
+  imgProfile = "";
   // Header theme subscription
   headerSubscription: Subscription | undefined;
 
@@ -62,12 +52,12 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private togglerService: TogglerService,
     private authenticationService: AuthenticationService,
     private themeService: ThemeService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.authenticationService.isAuthenticated().subscribe((isAuthenticated) => {
-      this.isAuthenticated = isAuthenticated;
-      this.imgProfile = ApiConstant.API + '/uploads/users/admin/IMG_8469.JPG';
+      this.isAuthenticated = isAuthenticated
+      this.imgProfile = ApiConstant.API + "/uploads/users/admin/IMG_8469.JPG"
     });
     this.authenticationService.getCurrentUser().subscribe((user) => {
       this.userEmail = user?.email ?? '';
@@ -134,4 +124,5 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   logout() {
     this.authenticationService.logOut();
   }
+
 }

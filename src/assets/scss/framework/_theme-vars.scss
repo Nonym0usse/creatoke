@@ -14,7 +14,6 @@
     @if isDarkMode() {
         --cr-ink-rgb: 255, 255, 255;
         --cr-ink: #ffffff;
-        --cr-muted: rgba(255, 255, 255, 0.55); // petits textes secondaires
         --cr-body: #{$body-bg};
         --cr-body-rgb: #{red($body-bg)}, #{green($body-bg)}, #{blue($body-bg)};
         --cr-header: #131416;
@@ -30,19 +29,18 @@
         --cr-shadow: rgba(0, 0, 0, 0.45);
         color-scheme: dark;
     } @else {
-        --cr-ink-rgb: 8, 9, 11;
+        --cr-ink-rgb: 21, 23, 25;
         --cr-ink: #151719;
-        --cr-muted: rgba(21, 23, 25, 0.72);
         --cr-body: #{$body-bg};
         --cr-body-rgb: #{red($body-bg)}, #{green($body-bg)}, #{blue($body-bg)};
-        --cr-header: #{$light-surface};
-        --cr-surface: #{$light-surface};
-        --cr-surface-2: #e9ecf1;
-        --cr-sunken: #{$light-field};
-        --cr-placeholder: #d7dbe3;
-        --cr-ok: #12703b;
-        --cr-warn: #835700;
-        --cr-danger: #bd2d20;
+        --cr-header: #ffffff;
+        --cr-surface: #ffffff;
+        --cr-surface-2: #f3f4f8;
+        --cr-sunken: #f7f8fa;
+        --cr-placeholder: #e9ebf0;
+        --cr-ok: #18874a;
+        --cr-warn: #9a6700;
+        --cr-danger: #d33a2c;
         --cr-brand-ink: #5b2bb5;
         --cr-link: #6a32d6;
         --cr-shadow: rgba(21, 23, 25, 0.15);

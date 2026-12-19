@@ -1,5 +1,5 @@
 // Angular
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { Router } from '@angular/router';
 
 // Services
@@ -7,11 +7,10 @@ import { AuthenticationService } from './../../../../core/services/global/authen
 
 @Component({
   selector: 'app-event-view',
-  templateUrl: './event-view.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  templateUrl: './event-view.component.html'
 })
 export class EventViewComponent {
+
   // Holds data to view
   @Input() data: any;
 
@@ -21,7 +20,7 @@ export class EventViewComponent {
   constructor(
     private router: Router,
     private authenticationService: AuthenticationService
-  ) {}
+  ) { }
 
   /**
    * Join event button click event
@@ -30,4 +29,5 @@ export class EventViewComponent {
     const route = [this.isUser ? '/app/event/' + this.data.id + '/details' : '/login'];
     this.router.navigate(route);
   }
+
 }

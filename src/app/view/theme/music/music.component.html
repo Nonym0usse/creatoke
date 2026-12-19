@@ -1,116 +1,64 @@
 <!-- Hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
+<!-- Start:: under hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="under-hero container">
   <div class="section">
-    <!-- En-tête : styles partagés scss/framework/_legal.scss -->
-    <div class="legal">
-      <header class="card legal__header">
-        <span class="legal__eyebrow">
-          <i [class]="category.icon"></i> Catalogue
-          @if (songs.length) {
-            · {{ songs.length }} {{ songs.length > 1 ? 'titres' : 'titre' }}
-          }
+
+    <!-- En-tête de catégorie : une ligne sobre -->
+    <div class="category-head">
+      <div class="category-head__title">
+        <i [class]="category.icon"></i>
+        <h1>{{ category.label }}</h1>
+        <span class="category-count" *ngIf="!loading && !error && songs.length > 0">
+          {{ songs.length }} {{ songs.length > 1 ? 'titres' : 'titre' }}
         </span>
-        <h1 class="legal__title">{{ category.label }}</h1>
-        @if (category.description) {
-          <p class="legal__intro">{{ category.description }}</p>
-        }
-      </header>
+      </div>
+      <p class="category-head__desc" *ngIf="category.description">{{ category.description }}</p>
     </div>
 
-    @if (loading) {
-      <div class="text-center py-5">
-        <div class="spinner-border" role="status">
-          <span class="visually-hidden">Chargement…</span>
-        </div>
-      </div>
-    } @else if (error) {
-      <div class="card cat-note">
-        <span class="cat-icon"><i class="ri-wifi-off-line"></i></span>
-        <div>
-          <h2>Les chansons n'ont pas pu être chargées</h2>
-          <p>Vérifiez votre connexion, puis réessayez.</p>
-        </div>
-        <button type="button" class="btn btn-primary" (click)="loadCategory(categoryKey)">
-          Réessayer
-        </button>
-      </div>
-    } @else if (songs.length) {
-      <!-- Filtre (catalogue fourni uniquement) -->
-      @if (songs.length > FILTER_THRESHOLD) {
-        <div class="cat-filter">
-          <i class="ri-search-line"></i>
-          <input
-            type="search"
-            class="form-control"
-            [(ngModel)]="filter"
-            placeholder="Titre ou interprète…"
-            aria-label="Filtrer par titre ou interprète"
-          />
-        </div>
-      }
-      <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ list: filteredSongs }" />
-      @if (!filteredSongs.length) {
-        <p class="cat-none">Aucun titre ne correspond à « {{ filter }} ».</p>
-      }
-    } @else {
-      <div class="card cat-note">
-        <span class="cat-icon"><i [class]="category.icon"></i></span>
-        <div>
-          <h2>Bientôt de nouveaux titres</h2>
-          <p>Cette catégorie est encore vide. Une question, un projet ? Écrivez-nous.</p>
-        </div>
-        <a class="btn btn-primary" routerLink="/contact">Nous contacter</a>
-      </div>
-      @if (suggestions.length) {
-        <h2 class="cat-title">À écouter en attendant</h2>
-        <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ list: suggestions }" />
-      }
-    }
+    <!-- Filtre (catalogue fourni uniquement) -->
+    <div class="category-filter" *ngIf="!loading && !error && songs.length > FILTER_THRESHOLD">
+      <i class="ri-search-line"></i>
+      <input type="search" class="form-control" [(ngModel)]="filter"
+        [placeholder]="'Filtrer les ' + category.label.toLowerCase() + '…'" aria-label="Filtrer par titre ou interprète">
+    </div>
 
-    <nav aria-labelledby="cat_others">
-      <h2 class="cat-title" id="cat_others">Autres catégories</h2>
-      <div class="cat-others">
-        @for (other of otherCategories; track other.key) {
-          <a class="card cat-other" [routerLink]="['/song', other.key]">
-            <span class="cat-icon"><i [class]="other.icon"></i></span>
-            {{ other.label }}
-          </a>
-        }
+    <div class="text-center py-5" *ngIf="loading">
+      <div class="spinner-border" role="status">
+        <span class="visually-hidden">Chargement…</span>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="!loading && error">{{ error }}</div>
+
+    <ng-container *ngIf="!loading && !error">
+      <div class="category-grid" *ngIf="filteredSongs.length > 0">
+        <app-cover-view [songs]="filteredSongs" colClass="col-6 col-sm-4 col-md-3 col-xxl-2"></app-cover-view>
+      </div>
+
+      <div class="card category-empty" *ngIf="songs.length > 0 && filteredSongs.length === 0">
+        <i class="ri-search-line"></i>
+        <p>Aucun titre ne correspond à « {{ filter }} ».</p>
+      </div>
+
+      <div class="card category-empty" *ngIf="songs.length === 0">
+        <i [class]="category.icon"></i>
+        <p>Aucune chanson dans cette catégorie pour le moment — revenez bientôt, le catalogue s'enrichit
+          régulièrement !</p>
+      </div>
+    </ng-container>
+
+    <!-- Autres catégories -->
+    <nav class="category-others" aria-label="Autres catégories">
+      <p class="category-others__title">Explorer les autres catégories</p>
+      <div class="category-others__list">
+        <a *ngFor="let other of otherCategories" class="category-chip" [routerLink]="['/song', other.key]">
+          <i [class]="other.icon"></i>{{ other.label }}
+        </a>
       </div>
     </nav>
+
   </div>
 </div>
-
-<!-- Grille de chansons : celles de la catégorie, ou les suggestions si elle est vide -->
-<ng-template #grid let-list="list">
-  <div class="cat-grid">
-    @for (song of list; track song.id) {
-      <article class="card cat-song">
-        <div class="cover__image">
-          <a [routerLink]="['/song', song.category, song.slug]" tabindex="-1" aria-hidden="true">
-            <img [src]="song.image" alt="" loading="lazy" />
-          </a>
-          @if (song.exclu === 'oui') {
-            <span class="cat-song__tag">Exclusivité</span>
-          }
-          <button
-            type="button"
-            class="btn btn-play btn-default btn-icon rounded-pill"
-            [attr.aria-label]="'Écouter ' + song.title"
-            [attr.data-play-id]="song.id"
-            (click)="play($event, song)"
-          >
-            <i class="ri-play-fill icon-play"></i>
-            <i class="ri-pause-fill icon-pause"></i>
-          </button>
-        </div>
-        <a class="cat-song__text" [routerLink]="['/song', song.category, song.slug]">
-          <strong>{{ song.title }}</strong>
-          <span>{{ song.artist }}</span>
-        </a>
-      </article>
-    }
-  </div>
-</ng-template>
+<!-- End:: under hero -->

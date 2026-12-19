@@ -1,12 +1,5 @@
 // Angular
-import {
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { NavigationEnd, Router } from '@angular/router';
@@ -20,13 +13,14 @@ import { AuthenticationService } from './../../../core/services/global/authentic
 // Constant classes
 import { Constant } from './../../../core/constants/constant';
 
+
 @Component({
   selector: 'app-sidebar',
-  templateUrl: './sidebar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  templateUrl: './sidebar.component.html'
 })
 export class SidebarComponent implements OnInit, OnDestroy {
+
+
   // Navigation publique (l'administration est dans le menu du compte, en haut à droite)
   navbar: any[] = Constant.navbar;
   legalLinks = Constant.legalLinks;
@@ -54,8 +48,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private themeService: ThemeService,
     private sectionService: SectionService,
     private authenticationService: AuthenticationService,
-    private router: Router
-  ) {}
+    private router: Router,
+  ) { }
 
   ngOnInit(): void {
     this.sidebarSubscription = this.themeService.sidebar.subscribe((color) => {
@@ -64,9 +58,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.sectionsSubscription = this.sectionService.sections$.subscribe((sections) => {
       this.navbar = this.withSections(sections);
     });
-    this.authSubscription = this.authenticationService
-      .isAuthenticated()
-      .subscribe((isAuth) => (this.isAdmin = isAuth));
+    this.authSubscription = this.authenticationService.isAuthenticated().subscribe((isAuth) => this.isAdmin = isAuth);
     // Mobile : le menu se ferme dès qu'on change de page
     this.routerSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
@@ -77,11 +69,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private withSections(sections: Section[]): any[] {
     // Le nom et l'icône viennent de l'API : échappés avant d'entrer dans le HTML du lien.
     const escape = (value: string) =>
-      value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const items = sections.map((s) => ({
       name: escape(s.label),
       icon: `<i class="${escape(s.icon)} fs-5"></i>`,
@@ -110,12 +98,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.togglerService.closeOnMobile();
   }
 
+
+
   /**
    * Set nav link inner HTML
    * @param obj
    * @returns {string}
    */
   navLinkHTML(obj: any): string {
-    return obj.icon + '<span class="ms-3">' + obj.name + '</span>';
+      return obj.icon + '<span class="ms-3">' + obj.name + '</span>';
   }
 }

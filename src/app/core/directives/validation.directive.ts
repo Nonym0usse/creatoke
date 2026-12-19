@@ -9,8 +9,7 @@ import { Messages } from './../constants/messages';
 
 
 @Directive({
-    selector: '[appValidation]',
-    standalone: false
+  selector: '[appValidation]'
 })
 export class ValidationDirective implements OnInit, OnDestroy {
 
@@ -44,7 +43,7 @@ export class ValidationDirective implements OnInit, OnDestroy {
   /**
    * Input blur event
    */
-  @HostListener('blur') handleBlurEvent(): void {
+  @HostListener('blur', ['$event']) handleBlurEvent(): void {
     if (this.control.value === null || this.control.value === '') {
       this.control.errors ? this.insertMessage() : this.removeMessage();
     }

@@ -3,13 +3,8 @@
   <label for="search_input">
     <i class="ri-search-2-line"></i>
   </label>
-  <input
-    type="text"
-    placeholder="Rechercher sur le site..."
-    id="search_input"
-    class="form-control form-control-sm"
-    (input)="onSearchTermChange($event)"
-  />
+  <input type="text" placeholder="Rechercher sur le site..." id="search_input" class="form-control form-control-sm"
+    (input)="onSearchTermChange($event)">
 </form>
 <!-- End:: search form -->
 
@@ -21,32 +16,23 @@
         <span class="search__title">Résultats</span>
       </div>
       <div class="row g-4 list">
-        @if (results.length === 0) {
-          <div class="alert alert-custom">Aucun résultat</div>
-        }
-        @for (song of results; track song) {
-          <div class="col-xl-3 col-md-4 col-sm-6">
-            <div class="list__item">
-              <a
-                class="list__cover"
-                [routerLink]="['/song', song.category, song.slug]"
-                (click)="hideSearchView()"
-              >
-                <img [src]="song.image" [alt]="song.title" />
+        <div class="alert alert-custom" *ngIf="results.length === 0">
+          Aucun résultat
+        </div>
+        <div class="col-xl-3 col-md-4 col-sm-6" *ngFor="let song of results">
+          <div class="list__item">
+            <a class="list__cover" [routerLink]="['/song', song.category, song.slug]">
+              <img [src]="song.image" [alt]="song.title">
+            </a>
+
+            <div class="list__content">
+              <a class="list__title text-truncate" [routerLink]="['/song', song.category, song.slug]">
+                {{ song.title }}
               </a>
-              <div class="list__content">
-                <a
-                  class="list__title text-truncate"
-                  [routerLink]="['/song', song.category, song.slug]"
-                  (click)="hideSearchView()"
-                >
-                  {{ song.title }}
-                </a>
-                <p class="list__subtitle text-truncate">{{ song.artist }}</p>
-              </div>
+              <p class="list__subtitle text-truncate">{{ song.artist }}</p>
             </div>
           </div>
-        }
+        </div>
       </div>
     </div>
   </perfect-scrollbar>

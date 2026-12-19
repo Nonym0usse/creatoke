@@ -26,8 +26,3 @@
         padding: $card-spacer-x;
     }
 }
-
-// Depuis Bootstrap 5.3, .card impose la couleur du corps de page : on garde celle du bloc parent.
-.card {
-    color: inherit;
-}

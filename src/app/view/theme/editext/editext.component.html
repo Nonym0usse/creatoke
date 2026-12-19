@@ -1,75 +1,29 @@
+<!-- Hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
+<!-- Start:: under hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="under-hero container">
+
+  <!-- Start:: section [[ Find at scss/framework/section.scss ]] -->
   <div class="section">
-    <!-- En-tête : styles partagés scss/framework/_legal.scss -->
-    <div class="legal">
-      <header class="card legal__header">
-        <span class="legal__eyebrow"><i class="ri-text"></i> Site</span>
-        <h1 class="legal__title">Texte <span class="text-primary">d'accueil</span></h1>
-        <p class="legal__intro">
-          Le texte de présentation affiché en bas de la page d'accueil. Modifiez-le directement
-          ci-dessous : les visiteurs le voient dès que vous enregistrez.
-        </p>
-      </header>
-    </div>
-
-    @if (loadError) {
-      <div class="card te-error" role="alert">
-        <p>
-          <strong>Le texte actuel n'a pas pu être chargé.</strong>
-          Il est toujours en ligne : rien n'a été modifié.
-        </p>
-        <button type="button" class="btn btn-primary" (click)="load()">Réessayer</button>
-      </div>
-    } @else {
-      <form class="card te-card" (ngSubmit)="onSubmit()">
-        <!-- Même titre que sur l'accueil, pour situer le texte -->
-        <div class="te-head">
-          <div>
-            <span>A propos de</span>
-            <strong><span class="text-custom">Creatoke</span> 🎹</strong>
+    <div class="row">
+      <div class="col-xl-12 col-md-10 mx-auto">
+        <div class="card">
+          <div class="card-body">
+            <form action="#" class="row" (ngSubmit)="onSubmit()">
+              <div class="col-12 mb-4">
+                <app-rich-editor name="editor1" preset="complet" [(ngModel)]="editor" [minHeight]="320"></app-rich-editor>
+              </div>
+              <div class="col-12 mb-4">
+                <button class="btn btn-custom">Enregistrer</button>
+              </div>
+            </form>
           </div>
-          <a routerLink="/" target="_blank">
-            Voir l'accueil <i class="ri-external-link-line" aria-hidden="true"></i>
-          </a>
         </div>
-
-        @if (loading) {
-          <app-progress-bar label="Chargement du texte…"></app-progress-bar>
-        } @else {
-          <!-- L'éditeur réécrit le texte à l'ouverture : ce n'est une modification qu'après un clic dedans -->
-          <div (focusin)="touched = true">
-            <app-rich-editor
-              name="editor"
-              preset="complet"
-              [ngModel]="editor"
-              (ngModelChange)="onTextChange($event)"
-              [minHeight]="320"
-            ></app-rich-editor>
-          </div>
-
-          <div class="te-actions">
-            <p aria-live="polite">
-              @if (empty) {
-                <i class="ri-error-warning-line te-warn"></i> Le texte est vide.
-              } @else if (changed) {
-                <i class="ri-edit-line te-warn"></i> Modifications non enregistrées
-              } @else {
-                <i class="ri-check-line te-ok"></i> Ce texte est en ligne
-              }
-            </p>
-            @if (changed) {
-              <button type="button" class="btn te-cancel" [disabled]="saving" (click)="cancel()">
-                Annuler
-              </button>
-            }
-            <button type="submit" class="btn btn-primary" [disabled]="!changed || empty || saving">
-              {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
-            </button>
-          </div>
-        }
-      </form>
-    }
+      </div>
+    </div>
   </div>
+  <!-- End:: section -->
+
 </div>
+<!-- End:: under hero -->

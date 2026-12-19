@@ -7,45 +7,30 @@
       <header class="card legal__header">
         <span class="legal__eyebrow"><i class="ri-money-euro-circle-line"></i> Catalogue</span>
         <h1 class="legal__title">Textes des <span class="text-primary">licences</span></h1>
-        <p class="legal__intro">
-          Les textes des trois licences proposées sur les fiches chansons, et les contrats complets
-          MP3 et WAV. Un changement s'applique à toutes les chansons.
-        </p>
+        <p class="legal__intro">Les textes des trois licences proposées sur les fiches chansons, et les contrats
+          complets MP3 et WAV. Un changement s'applique à toutes les chansons.</p>
       </header>
     </div>
 
     <div class="lic-layout">
       <!-- Liste des textes -->
       <nav class="lic-nav" aria-label="Textes des licences">
-        @for (group of groups; track group) {
-          <div class="card lic-group">
-            <p class="lic-group__title">{{ group.title }}</p>
-            <p class="lic-group__hint">{{ group.hint }}</p>
-            @for (doc of group.docs; track doc) {
-              <button
-                type="button"
-                class="lic-doc"
-                [class.is-active]="doc.key === selected"
-                [attr.aria-current]="doc.key === selected"
-                (click)="select(doc.key)"
-              >
-                <span class="lic-doc__icon"><i [class]="doc.icon"></i></span>
-                <span class="lic-doc__text">
-                  <strong>{{ doc.label }}</strong>
-                  <small>{{ doc.format }}</small>
-                </span>
-                @if (isDirty(doc.key)) {
-                  <span class="lic-doc__state is-dirty" title="Modifié, non enregistré">
-                    <i class="ri-edit-circle-fill"></i
-                  ></span>
-                }
-                @if (!loading && !isDirty(doc.key) && isEmpty(doc.key)) {
-                  <span class="lic-doc__state is-empty" title="Texte vide">Vide</span>
-                }
-              </button>
-            }
-          </div>
-        }
+        <div class="card lic-group" *ngFor="let group of groups">
+          <p class="lic-group__title">{{ group.title }}</p>
+          <p class="lic-group__hint">{{ group.hint }}</p>
+          <button type="button" *ngFor="let doc of group.docs" class="lic-doc" [class.is-active]="doc.key === selected"
+            [attr.aria-current]="doc.key === selected" (click)="select(doc.key)">
+            <span class="lic-doc__icon"><i [class]="doc.icon"></i></span>
+            <span class="lic-doc__text">
+              <strong>{{ doc.label }}</strong>
+              <small>{{ doc.format }}</small>
+            </span>
+            <span class="lic-doc__state is-dirty" *ngIf="isDirty(doc.key)" title="Modifié, non enregistré">
+              <i class="ri-edit-circle-fill"></i></span>
+            <span class="lic-doc__state is-empty" *ngIf="!loading && !isDirty(doc.key) && isEmpty(doc.key)"
+              title="Texte vide">Vide</span>
+          </button>
+        </div>
       </nav>
 
       <!-- Éditeur -->
@@ -53,77 +38,40 @@
         <div class="lic-editor__head">
           <div>
             <h2>{{ current.label }}</h2>
-            <p>
-              <i class="ri-map-pin-line"></i> {{ current.where }}
-              @if (current.link) {
-                <a [routerLink]="current.link.url" target="_blank"
-                  >{{ current.link.label }} <i class="ri-external-link-line"></i
-                ></a>
-              }
-            </p>
+            <p><i class="ri-map-pin-line"></i> {{ current.where }}
+              <a *ngIf="current.link" [routerLink]="current.link.url" target="_blank">{{ current.link.label }}
+                <i class="ri-external-link-line"></i></a></p>
           </div>
         </div>
 
-        @if (loading) {
-          <div class="lic-editor__loading">
-            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Chargement des
-            textes…
-          </div>
-        }
+        <div class="lic-editor__loading" *ngIf="loading">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Chargement des textes…
+        </div>
 
         <!-- Un éditeur par texte, gardé en mémoire pour passer de l'un à l'autre sans perdre la saisie -->
-        @if (!loading) {
-          @for (doc of docs; track doc) {
-            <div [hidden]="doc.key !== selected">
-              <app-rich-editor
-                preset="complet"
-                [ngModel]="valueOf(doc.key)"
-                (ngModelChange)="onEdit(doc.key, $event)"
-                [ngModelOptions]="{ standalone: true }"
-                [minHeight]="420"
-              ></app-rich-editor>
-            </div>
-          }
-        }
+        <ng-container *ngIf="!loading">
+          <div *ngFor="let doc of docs" [hidden]="doc.key !== selected">
+            <app-rich-editor preset="complet" [ngModel]="valueOf(doc.key)" (ngModelChange)="onEdit(doc.key, $event)"
+              [ngModelOptions]="{ standalone: true }" [minHeight]="420"></app-rich-editor>
+          </div>
+        </ng-container>
 
         <!-- Barre d'enregistrement -->
         <div class="lic-save" [class.is-dirty]="dirtyDocs.length">
-          @if (dirtyDocs.length) {
-            <span class="lic-save__state">
-              <i class="ri-error-warning-line"></i>
-              {{
-                dirtyDocs.length > 1
-                  ? dirtyDocs.length + ' textes modifiés'
-                  : '« ' + dirtyDocs[0].label + ' » modifiée'
-              }}, non enregistré{{ dirtyDocs.length > 1 ? 's' : '' }}
-            </span>
-          } @else {
-            <span class="lic-save__state"
-              ><i class="ri-checkbox-circle-line"></i> Tout est enregistré</span
-            >
-          }
+          <span class="lic-save__state" *ngIf="dirtyDocs.length; else allSaved">
+            <i class="ri-error-warning-line"></i>
+            {{ dirtyDocs.length > 1 ? dirtyDocs.length + ' textes modifiés' : '« ' + dirtyDocs[0].label + ' » modifiée' }},
+            non enregistré{{ dirtyDocs.length > 1 ? 's' : '' }}
+          </span>
+          <ng-template #allSaved>
+            <span class="lic-save__state"><i class="ri-checkbox-circle-line"></i> Tout est enregistré</span>
+          </ng-template>
           <div class="lic-save__actions">
-            <button
-              type="button"
-              class="btn btn-outline-secondary"
-              (click)="discard()"
-              [disabled]="!dirtyDocs.length || saving"
-            >
-              Annuler les modifications
-            </button>
-            <button
-              type="button"
-              class="btn lic-save__btn"
-              (click)="submit()"
-              [disabled]="!dirtyDocs.length || saving"
-            >
-              @if (saving) {
-                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-              }
-              @if (!saving) {
-                <i class="ri-save-3-line"></i>
-              }
-              Enregistrer
+            <button type="button" class="btn btn-outline-secondary" (click)="discard()"
+              [disabled]="!dirtyDocs.length || saving">Annuler les modifications</button>
+            <button type="button" class="btn lic-save__btn" (click)="submit()" [disabled]="!dirtyDocs.length || saving">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              <i *ngIf="!saving" class="ri-save-3-line"></i> Enregistrer
             </button>
           </div>
         </div>

@@ -60,13 +60,8 @@ export class VideoPublishService {
     /**
      * Envoie la vidéo : l'API répond tout de suite avec l'id de la publication, qui continue en arrière-plan
      */
-    publish(body: FormData, onProgress?: (percent: number) => void): Promise<{ status: number; data: { status: 'running'; id: number } }> {
-        return this.axiosInterceptorService.getAxiosInstance().post(ApiConstant.API + '/video/publish', body, {
-            headers: this.headers,
-            onUploadProgress: (e) => {
-                if (e.total) onProgress?.(Math.round((e.loaded / e.total) * 100));
-            },
-        });
+    publish(body: FormData): Promise<{ status: number; data: { status: 'running'; id: number } }> {
+        return this.axiosInterceptorService.getAxiosInstance().post(ApiConstant.API + '/video/publish', body, { headers: this.headers });
     }
 
     /**

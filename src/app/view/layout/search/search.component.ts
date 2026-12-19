@@ -1,54 +1,45 @@
 // Angular
-import {
-  Component,
-  ElementRef,
-  HostBinding,
-  HostListener,
-  OnInit,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, ElementRef, HostBinding, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 // Constant classes
 import { Constant } from '../../../core/constants/constant';
 import { SearchService } from 'src/app/core/services/api/search.service';
-import { debounceTime, distinctUntilChanged, Subject, switchMap } from 'rxjs';
+import {debounceTime, distinctUntilChanged, Subject, switchMap} from "rxjs";
 
 @Component({
   selector: 'app-search',
-  templateUrl: './search.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  templateUrl: './search.component.html'
 })
 export class SearchComponent implements OnInit {
+
   // Component classes
   @HostBinding('class') classes = 'flex-fill';
   searchTerm: string = '';
   results: any[] = [];
   searchTermChanged = new Subject<string>();
 
-  songs: any = [];
+  songs: any = []
   constructor(
     private elementRef: ElementRef,
     private router: Router,
     private searchService: SearchService
-  ) {}
+  ) { }
+
 
   ngOnInit() {
-    this.searchTermChanged
-      .pipe(
-        debounceTime(1000), // Adjust the debounce time in milliseconds
-        distinctUntilChanged(), // Ensure that the search term has changed
-        switchMap((newSearchTerm) => this.searchService.searchSong(newSearchTerm.toUpperCase()))
-      )
-      .subscribe(
-        (response) => {
-          this.results = response.data;
-        },
-        (error) => {
-          console.error('Search error:', error);
-        }
-      );
+    this.searchTermChanged.pipe(
+      debounceTime(1000), // Adjust the debounce time in milliseconds
+      distinctUntilChanged(), // Ensure that the search term has changed
+      switchMap(newSearchTerm => this.searchService.searchSong(newSearchTerm.toUpperCase()))
+    ).subscribe(
+      (response) => {
+        this.results = response.data;
+      },
+      (error) => {
+        console.error('Search error:', error);
+      }
+    );
   }
 
   /**
@@ -57,7 +48,7 @@ export class SearchComponent implements OnInit {
    */
   @HostListener('document:click', ['$event'])
   documentClick(event: any): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
+    if(!this.elementRef.nativeElement.contains(event.target)) {
       this.hideSearchView();
     }
   }
@@ -87,4 +78,6 @@ export class SearchComponent implements OnInit {
     this.hideSearchView();
     this.router.navigate([route]);
   }
+
 }
+

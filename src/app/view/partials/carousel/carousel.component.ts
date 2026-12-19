@@ -1,41 +1,25 @@
 // Constant classes
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  HostBinding,
-  Input,
-  NgZone,
-  OnDestroy,
-  OnInit,
-  QueryList,
-  TemplateRef,
-  ViewChild,
-  ViewChildren,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, HostBinding, Input, OnInit, TemplateRef, ViewChild } from '@angular/core';
 
 // NPM modules
-import Swiper from 'swiper';
-import { A11y, Autoplay, Pagination, Scrollbar } from 'swiper/modules';
-import type { SwiperOptions } from 'swiper/types';
+import SwiperCore, { SwiperOptions, Navigation, Pagination, Scrollbar, A11y, Virtual, Autoplay } from 'swiper';
+import { SwiperComponent } from 'swiper/angular';
+
+// install Swiper modules
+SwiperCore.use([A11y, Virtual, Autoplay, Navigation, Pagination, Scrollbar]);
+
 
 @Component({
   selector: 'app-carousel',
-  templateUrl: './carousel.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  templateUrl: './carousel.component.html'
 })
-export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
+export class CarouselComponent implements OnInit {
+
   // Element class
   @HostBinding('class') @Input() classes = '';
 
-  // Elements handed to Swiper
-  @ViewChild('container', { static: true }) container!: ElementRef<HTMLElement>;
-  @ViewChild('paginationEl') paginationEl?: ElementRef<HTMLElement>;
-  @ViewChild('scrollbarEl') scrollbarEl?: ElementRef<HTMLElement>;
-  @ViewChildren('slide') slideElements!: QueryList<ElementRef<HTMLElement>>;
+  // Swiper component reference
+  @ViewChild('swiper', { static: false }) swiper?: SwiperComponent;
 
   // Slide template from parent
   @Input() slideTemplate: TemplateRef<any> | undefined;
@@ -53,44 +37,11 @@ export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
 
   options: SwiperOptions = {};
 
-  private swiper?: Swiper;
-  private slidesSubscription?: Subscription;
-
-  constructor(private zone: NgZone) {}
+  constructor() { }
 
   ngOnInit(): void {
     this.classes = 'swiper-carousel ' + this.classes;
-  }
-
-  ngAfterViewInit(): void {
     this.carouselOptions();
-    this.refresh();
-    this.slidesSubscription = this.slideElements.changes.subscribe(() => this.refresh());
-  }
-
-  ngOnDestroy(): void {
-    this.slidesSubscription?.unsubscribe();
-    this.swiper?.destroy();
-  }
-
-  /**
-   * Les slides arrivent après la réponse de l'API : Swiper démarre à leur
-   * affichage, puis se recalcule si la liste change.
-   */
-  private refresh(): void {
-    if (this.slideElements.length === 0) return;
-
-    // Hors d'Angular : le défilement automatique ne doit pas relancer la détection de changements.
-    this.zone.runOutsideAngular(() => {
-      if (this.swiper) {
-        this.swiper.update();
-        return;
-      }
-      this.swiper = new Swiper(this.container.nativeElement, {
-        modules: [A11y, Autoplay, Pagination, Scrollbar],
-        ...this.options,
-      });
-    });
   }
 
   /**
@@ -106,6 +57,7 @@ export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (this.slides === 1) {
       tablet = mobile = 1;
+
     } else {
       if (this.slides > 1 && this.slides < 5) {
         tablet = 2;
@@ -126,41 +78,43 @@ export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
       breakpoints: {
         576: {
           slidesPerView: tablet,
-          slidesPerGroup: tablet,
+          slidesPerGroup: tablet
         },
         1200: {
           slidesPerView: this.slides,
           slidesPerGroup: this.slides,
-          spaceBetween: desktopSpace,
-        },
-      },
-    };
+          spaceBetween: desktopSpace
+        }
+      }
+    }
 
     if (this.autoplay) {
       this.options.autoplay = {
         delay: 5000,
         disableOnInteraction: false,
-        pauseOnMouseEnter: true,
-      };
+        pauseOnMouseEnter: true
+      }
     }
 
     if (this.pagination) {
-      this.options.pagination = { clickable: true, el: this.paginationEl?.nativeElement };
+      this.options.pagination = { clickable: true }
     }
 
     if (this.scrollbar) {
-      this.options.scrollbar = { draggable: true, el: this.scrollbarEl?.nativeElement };
+      this.options.scrollbar = { draggable: true }
     }
+
   }
 
   /**
    * Carousel button events
    */
   slideNext(): void {
-    this.swiper?.slideNext(this.speed);
+    this.swiper?.swiperRef.slideNext(this.speed);
   }
 
   slidePrev(): void {
-    this.swiper?.slidePrev(this.speed);
+    this.swiper?.swiperRef.slidePrev(this.speed);
   }
+
 }

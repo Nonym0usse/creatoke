@@ -20,9 +20,9 @@
   &__note {
     margin: 0.25rem 0 0;
     font-size: 0.8rem;
-    color: var(--cr-muted);
+    color: rgba(var(--cr-ink-rgb), 0.55);
 
-    a { color: var(--cr-link); }
+    a { color: #8f7be4; }
   }
 }
 
@@ -37,7 +37,7 @@
   &__label {
     display: block;
     font-size: 0.75rem;
-    color: var(--cr-muted);
+    color: rgba(var(--cr-ink-rgb), 0.55);
   }
 
   &__value {

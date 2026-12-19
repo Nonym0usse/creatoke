@@ -39,9 +39,8 @@
             display: none;
         }
         
-        .swiper-navigation-icon {
-            width: auto;
-            height: $swiper-navigation-icon-size;
+        &:after {
+            --swiper-navigation-size: #{$swiper-navigation-icon-size};
         }
     }
 

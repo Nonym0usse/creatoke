@@ -1,29 +1,20 @@
 // Angular
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  NgZone,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 
-// Chart.js
-import { Chart, registerables } from 'chart.js';
+// Chart.js (enregistré globalement par ng2-charts)
+import { Chart } from 'chart.js';
 
 // Services
 import { ThemeService } from '../../../../core/services/design/theme.service';
-import { PaypalService } from '../../../../core/services/api/paypal.service';
-import { CategoryService } from '../../../../core/services/api/category.service';
-import { VisitService } from '../../../../core/services/global/visit.service';
+import { PaypalService } from "../../../../core/services/api/paypal.service";
+import { CategoryService } from "../../../../core/services/api/category.service";
+import { VisitService } from "../../../../core/services/global/visit.service";
 
 interface Sale {
-  date: string; // jj/mm/aaaa
-  month: string; // 01 à 12
+  date: string;          // jj/mm/aaaa
+  month: string;         // 01 à 12
   year: number;
   email_client: string;
   nom_client: string;
@@ -32,41 +23,10 @@ interface Sale {
   price: number;
 }
 
-interface TopSong {
-  title: string;
-  count: number;
-  revenue: number;
-  share: number;
-}
+interface TopSong { title: string; count: number; revenue: number; share: number; }
 
-const MONTHS = [
-  'Janv.',
-  'Févr.',
-  'Mars',
-  'Avr.',
-  'Mai',
-  'Juin',
-  'Juil.',
-  'Août',
-  'Sept.',
-  'Oct.',
-  'Nov.',
-  'Déc.',
-];
-const MONTHS_LONG = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
+const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 // Offres vendues (champ licence_name de la vente)
 const LICENCES: Record<string, string> = {
@@ -76,8 +36,6 @@ const LICENCES: Record<string, string> = {
   price_premium_creatoke: 'Licence premium (créatoké)',
 };
 
-Chart.register(...registerables);
-
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
 // Statistiques des ventes (page /analytics, administrateurs).
@@ -85,11 +43,10 @@ const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR'
 @Component({
   selector: 'app-analytics',
   templateUrl: './analytics.component.html',
-  styleUrls: ['./analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  styleUrls: ['./analytics.component.scss']
 })
 export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
+
   @ViewChild('monthChart') monthChart?: ElementRef<HTMLCanvasElement>;
 
   picturebackground: any;
@@ -129,28 +86,16 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
     private title: Title,
     private zone: NgZone,
     private visitService: VisitService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.title.setTitle('Créatoke | Statistiques');
-    this.categoryService.getBackgroundImg().then((r) => {
-      this.picturebackground = r.data[0]?.picture;
-    });
-    this.sellingService
-      .listSales()
-      .then((res) => {
-        this.sales = (res.data ?? []).map((s: any) => ({
-          ...s,
-          year: Number(s.year),
-          price: Number(s.price) || 0,
-        }));
-        const years = new Set<number>([
-          new Date().getFullYear(),
-          ...this.sales.map((s) => s.year).filter(Boolean),
-        ]);
-        this.years = [...years].sort((a, b) => b - a);
-      })
-      .catch(() => (this.loadError = true))
+    this.categoryService.getBackgroundImg().then(r => { this.picturebackground = r.data[0]?.picture });
+    this.sellingService.listSales().then((res) => {
+      this.sales = (res.data ?? []).map((s: any) => ({ ...s, year: Number(s.year), price: Number(s.price) || 0 }));
+      const years = new Set<number>([new Date().getFullYear(), ...this.sales.map(s => s.year).filter(Boolean)]);
+      this.years = [...years].sort((a, b) => b - a);
+    }).catch(() => this.loadError = true)
       .finally(() => {
         this.loading = false;
         this.compute();
@@ -158,9 +103,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     this.loadVisits();
     // Couleurs du graphique : redessiné au changement de thème
-    this.themeSubscription = this.themeService.lightMode.subscribe(() =>
-      setTimeout(() => this.renderChart())
-    );
+    this.themeSubscription = this.themeService.lightMode.subscribe(() => setTimeout(() => this.renderChart()));
   }
 
   ngAfterViewInit(): void {
@@ -181,9 +124,8 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private loadVisits() {
     const year = this.year;
-    this.visitService
-      .getVisits(year)
-      .then((res) => {
+    this.visitService.getVisits(year)
+      .then(res => {
         if (year !== this.year) return;
         this.visits = res.data.months;
         this.computeVisits();
@@ -213,9 +155,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.visitsLabel = `Visites en ${this.year}`;
       this.visitsValue = total;
-      this.visitsNote = total
-        ? `${Math.round(total / 12).toLocaleString('fr-FR')} par mois en moyenne`
-        : 'compteur pas encore en service';
+      this.visitsNote = total ? `${Math.round(total / 12).toLocaleString('fr-FR')} par mois en moyenne` : 'compteur pas encore en service';
     }
   }
 
@@ -235,7 +175,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
   // ---------------- Calculs ----------------
 
   private salesOf(year: number): Sale[] {
-    return this.sales.filter((s) => s.year === year);
+    return this.sales.filter(s => s.year === year);
   }
 
   private total(list: Sale[]): number {
@@ -246,10 +186,9 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.yearSales = this.salesOf(this.year);
     this.revenue = this.total(this.yearSales);
     this.previousRevenue = this.total(this.salesOf(this.year - 1));
-    this.evolution =
-      this.previousRevenue > 0
-        ? Math.round(((this.revenue - this.previousRevenue) / this.previousRevenue) * 100)
-        : null;
+    this.evolution = this.previousRevenue > 0
+      ? Math.round(((this.revenue - this.previousRevenue) / this.previousRevenue) * 100)
+      : null;
 
     this.months = new Array(12).fill(0);
     for (const s of this.yearSales) {
@@ -272,11 +211,9 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
       row.revenue += s.price;
       bySong.set(key, row);
     }
-    const rows = [...bySong.values()]
-      .sort((a, b) => b.revenue - a.revenue || b.count - a.count)
-      .slice(0, 6);
+    const rows = [...bySong.values()].sort((a, b) => b.revenue - a.revenue || b.count - a.count).slice(0, 6);
     const top = rows[0]?.revenue || 1;
-    this.topSongs = rows.map((r) => ({ ...r, share: r.revenue / top }));
+    this.topSongs = rows.map(r => ({ ...r, share: r.revenue / top }));
 
     this.computeTable();
   }
@@ -289,13 +226,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
       return y ? new Date(y, m - 1, d).getTime() : 0;
     };
     this.tableSales = this.yearSales
-      .filter(
-        (s) =>
-          !q ||
-          [s.titre_chanson, s.email_client, s.nom_client, this.licence(s)].some((v) =>
-            (v ?? '').toLowerCase().includes(q)
-          )
-      )
+      .filter(s => !q || [s.titre_chanson, s.email_client, s.nom_client, this.licence(s)].some(v => (v ?? '').toLowerCase().includes(q)))
       .sort((a, b) => time(b) - time(a));
     this.tableTotal = this.total(this.tableSales);
   }
@@ -309,7 +240,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
     // la feuille du mode clair se charge en asynchrone et n'est pas encore appliquée ici
     const dark = !this.themeService.lightMode.value;
     const inkRgb = dark ? '255, 255, 255' : '21, 23, 25';
-    const bar = dark ? '#8f7be4' : '#5438d1'; // validées (contraste ≥ 3:1) sur les fonds clair et sombre
+    const bar = dark ? '#8f7be4' : '#5438d1';           // validées (contraste ≥ 3:1) sur les fonds clair et sombre
     const muted = `rgba(${inkRgb}, 0.6)`;
     const grid = `rgba(${inkRgb}, 0.08)`;
     const months = [...this.months];
@@ -328,19 +259,17 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
         type: 'bar',
         data: {
           labels: MONTHS,
-          datasets: [
-            {
-              label: "Chiffre d'affaires",
-              data: months,
-              backgroundColor: bar,
-              hoverBackgroundColor: bar,
-              borderRadius: 4,
-              borderSkipped: 'bottom',
-              barPercentage: 0.55,
-              categoryPercentage: 0.9,
-              maxBarThickness: 36,
-            },
-          ],
+          datasets: [{
+            label: 'Chiffre d\'affaires',
+            data: months,
+            backgroundColor: bar,
+            hoverBackgroundColor: bar,
+            borderRadius: 4,
+            borderSkipped: 'bottom',
+            barPercentage: 0.55,
+            categoryPercentage: 0.9,
+            maxBarThickness: 36,
+          }],
         },
         options: {
           responsive: true,
@@ -359,30 +288,20 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
                 title: (items) => `${MONTHS_LONG[items[0].dataIndex]} ${year}`,
                 label: (item) => {
                   const count = counts[item.dataIndex];
-                  const lines = [
-                    `${euro.format(Number(item.raw))} · ${count} vente${count > 1 ? 's' : ''}`,
-                  ];
-                  if (visits)
-                    lines.push(
-                      `${visits[item.dataIndex].toLocaleString('fr-FR')} visite${visits[item.dataIndex] > 1 ? 's' : ''} sur le site`
-                    );
+                  const lines = [`${euro.format(Number(item.raw))} · ${count} vente${count > 1 ? 's' : ''}`];
+                  if (visits) lines.push(`${visits[item.dataIndex].toLocaleString('fr-FR')} visite${visits[item.dataIndex] > 1 ? 's' : ''} sur le site`);
                   return lines;
                 },
               },
             },
           },
           scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: muted } } as any,
+            x: { grid: { display: false, drawBorder: false }, ticks: { color: muted } } as any,
             y: {
               beginAtZero: true,
               suggestedMax: 5,
-              grid: { color: grid },
-              border: { display: false },
-              ticks: {
-                color: muted,
-                maxTicksLimit: 5,
-                callback: (v: any) => euro.format(Number(v)).replace(',00', ''),
-              },
+              grid: { color: grid, drawBorder: false },
+              ticks: { color: muted, maxTicksLimit: 5, callback: (v: any) => euro.format(Number(v)).replace(',00', '') },
             } as any,
           },
         },

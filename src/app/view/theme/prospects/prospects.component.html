@@ -1,551 +1,341 @@
+<!-- Hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
+<!-- Start:: under hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="under-hero container">
-  <div class="section" id="pr-top">
-    <!-- ==================== Liste : contacts et textes ==================== -->
-    @if (view === 'list') {
-      <!-- En-tête : styles partagés scss/framework/_legal.scss -->
-      <div class="legal">
-        <header class="card legal__header">
-          <span class="legal__eyebrow"><i class="ri-user-search-line"></i> Relations</span>
-          <h1 class="legal__title">Contacts <span class="text-primary">éditeurs</span></h1>
-          <p class="legal__intro">
-            Présentez une chanson à un éditeur. S'il ne répond pas, le site le relance tout seul, 3
-            fois en 2 mois.
-          </p>
-        </header>
-      </div>
 
-      <div class="pr-bar">
-        <div class="pr-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            [class.is-on]="tab === 'contacts'"
-            [attr.aria-selected]="tab === 'contacts'"
-            (click)="tab = 'contacts'"
-          >
-            Contacts
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.is-on]="tab === 'emails'"
-            [attr.aria-selected]="tab === 'emails'"
-            (click)="tab = 'emails'"
-          >
-            Textes des e-mails
-          </button>
-        </div>
-        @if (tab === 'contacts') {
-          <button type="button" class="btn pr-btn" (click)="openContact(null)">
-            <i class="ri-user-add-line"></i> Ajouter un contact
-          </button>
-        } @else {
-          <button type="button" class="btn pr-btn" (click)="editSaved(null)">
-            <i class="ri-add-line"></i> Nouveau modèle
-          </button>
-        }
-      </div>
+    <!-- Start:: section [[ Find at scss/framework/section.scss ]] -->
+    <div class="section">
+        <div class="col-xl-12 col-md-12 mx-auto">
 
-      @if (tab === 'contacts') {
-        @if (rows.length > 1) {
-          <div class="pr-filters">
-            <div class="pr-chips" role="group" aria-label="Filtrer les contacts">
-              <button type="button" class="pr-chip" [class.is-on]="!filter" (click)="setFilter('')">
-                Tous <span>{{ counts[''] || 0 }}</span>
-              </button>
-              @for (s of statuses; track s) {
-                @if (counts[s] || filter === s) {
-                  <button
-                    type="button"
-                    class="pr-chip"
-                    [class.is-on]="filter === s"
-                    (click)="setFilter(s)"
-                  >
-                    {{ statusLabels[s] }} <span>{{ counts[s] || 0 }}</span>
-                  </button>
-                }
-              }
+            <!-- En-tête : styles partagés scss/framework/_legal.scss -->
+            <div class="legal mb-4">
+                <header class="card legal__header">
+                    <span class="legal__eyebrow"><i class="ri-user-search-line"></i> Relations</span>
+                    <h1 class="legal__title">Contacts <span class="text-primary">éditeurs</span></h1>
+                    <p class="legal__intro">Présentez vos chansons à des éditeurs musicaux : vous envoyez un premier
+                        e-mail avec le lien de la musique, puis le site relance automatiquement les éditeurs qui ne
+                        répondent pas.</p>
+                    <div class="pr-head-actions">
+                        <button class="btn btn-custom" (click)="openCreate()"><i class="ri-user-add-line"></i> Ajouter
+                            un contact</button>
+                        <button class="btn btn-outline-secondary" (click)="toggleSaved()">
+                            <i class="ri-file-list-3-line"></i> Mes modèles</button>
+                        <button class="btn btn-outline-secondary" [disabled]="templateLoading" (click)="toggleTemplates()">
+                            <i class="ri-mail-settings-line"></i> Modifier les e-mails automatiques</button>
+                    </div>
+                </header>
             </div>
-            @if (rows.length > 5) {
-              <div class="pr-search">
-                <i class="ri-search-line"></i>
-                <input
-                  type="search"
-                  class="form-control"
-                  placeholder="Nom, société, chanson…"
-                  aria-label="Rechercher un contact"
-                  [value]="query"
-                  (input)="setQuery($any($event.target).value)"
-                />
-              </div>
-            }
-          </div>
-        }
 
-        <div class="pr-list">
-          @for (row of visible; track row.id) {
-            <article class="card pr-contact">
-              <div class="pr-contact__who">
-                <h2>
-                  <button type="button" (click)="openContact(row)">{{ row.name }}</button>
-                </h2>
-                <p>
-                  @if (row.data.societe) {
-                    <span>{{ row.data.societe }}</span>
-                  }
-                  @if (row.data.titre_chanson) {
-                    <span><i class="ri-disc-line"></i> {{ row.data.titre_chanson }}</span>
-                  }
-                </p>
-              </div>
-              <div class="pr-contact__state">
-                <span class="pr-status pr-status--{{ row.status }}">{{
-                  statusLabels[row.status]
-                }}</span>
-                <p [class.is-warn]="row.warn">{{ row.detail }}</p>
-              </div>
-              <div class="pr-contact__actions">
-                <ng-container
-                  *ngTemplateOutlet="mainAction; context: { $implicit: row }"
-                ></ng-container>
-                <button
-                  type="button"
-                  class="btn pr-btn pr-btn--icon"
-                  title="Ouvrir la fiche"
-                  [attr.aria-label]="'Ouvrir la fiche de ' + row.name"
-                  (click)="openContact(row)"
-                >
-                  <i class="ri-arrow-right-s-line"></i>
+            <!-- Comment ça marche -->
+            <div class="card pr-how mb-4">
+                <button type="button" class="pr-how__toggle" (click)="showHow = !showHow" [attr.aria-expanded]="showHow">
+                    <span><i class="ri-route-line"></i> Comment ça marche</span>
+                    <i [class]="showHow ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
                 </button>
-              </div>
-            </article>
-          }
-
-          @if (loading) {
-            <div class="card pr-empty">
-              <span><span class="spinner-border spinner-border-sm"></span> Chargement…</span>
-            </div>
-          } @else if (failed) {
-            <div class="card pr-empty">
-              <strong>Les contacts n'ont pas pu être chargés</strong>
-              <span>Vérifiez votre connexion, puis réessayez.</span>
-              <button type="button" class="btn pr-btn" (click)="load()">Réessayer</button>
-            </div>
-          } @else if (!rows.length) {
-            <div class="card pr-empty">
-              <i class="ri-user-search-line"></i>
-              <strong>Aucun contact pour le moment</strong>
-              <span
-                >Ajoutez un éditeur et la chanson à lui présenter. Rien ne part sans votre
-                accord.</span
-              >
-            </div>
-          } @else if (!visible.length) {
-            <div class="card pr-empty">
-              <strong>Aucun contact ne correspond</strong>
-              <span>Changez la recherche ou choisissez « Tous ».</span>
-            </div>
-          }
-        </div>
-      } @else {
-        @if (templatesFailed) {
-          <div class="card pr-empty pr-list">
-            <strong>Les textes n'ont pas pu être chargés</strong>
-            <span>Vérifiez votre connexion, puis réessayez.</span>
-            <button type="button" class="btn pr-btn" (click)="loadTemplates()">Réessayer</button>
-          </div>
-        } @else {
-          <section class="card pr-texts">
-            <h2>Envoyés par le site</h2>
-            <p>La présentation, puis les rappels si l'éditeur ne répond pas.</p>
-            @for (t of autoTemplates; track t.key) {
-              <button type="button" class="pr-text" (click)="editAuto(t)">
-                <span class="pr-text__name"
-                  >{{ autoTexts[t.key]?.label || t.label }}
-                  @if (t.custom) {
-                    <em>modifié</em>
-                  }
-                </span>
-                <span class="pr-text__info">{{ autoTexts[t.key]?.when }}</span>
-                <i class="ri-arrow-right-s-line"></i>
-              </button>
-            }
-          </section>
-          <section class="card pr-texts">
-            <h2>Mes modèles</h2>
-            <p>Des textes tout prêts pour les e-mails que vous écrivez vous-même.</p>
-            @for (t of savedTemplates; track t.id) {
-              <button type="button" class="pr-text" (click)="editSaved(t)">
-                <span class="pr-text__name">{{ t.name }}</span>
-                <span class="pr-text__info">{{ t.subject }}</span>
-                <i class="ri-arrow-right-s-line"></i>
-              </button>
-            } @empty {
-              <p class="pr-none">Aucun modèle pour le moment.</p>
-            }
-          </section>
-        }
-      }
-    }
-
-    <!-- ==================== Fiche d'un contact ==================== -->
-    @if (view === 'contact') {
-      <div class="pr-screen">
-        <button type="button" class="pr-back" (click)="back()">
-          <i class="ri-arrow-left-line"></i> Contacts
-        </button>
-
-        <header class="pr-title">
-          <h1>{{ contact ? contact.name : 'Nouveau contact' }}</h1>
-          @if (contact; as row) {
-            <div class="pr-title__state">
-              <span class="pr-status pr-status--{{ row.status }}">{{
-                statusLabels[row.status]
-              }}</span>
-              <p [class.is-warn]="row.warn">{{ row.detail }}</p>
-            </div>
-            <div class="pr-title__actions">
-              @if (row.status === 'draft' || row.status === 'active') {
-                @if (row.status !== 'draft' || row.hasSong) {
-                  <ng-container
-                    *ngTemplateOutlet="mainAction; context: { $implicit: row }"
-                  ></ng-container>
-                }
-              }
-              <button type="button" class="btn pr-btn pr-btn--soft" (click)="writeTo(row)">
-                <i class="ri-mail-line"></i> Écrire un e-mail
-              </button>
-            </div>
-          }
-        </header>
-
-        <div class="pr-columns" [class.pr-columns--single]="!contact">
-          <form class="card pr-panel" (ngSubmit)="saveContact()" novalidate>
-            <div class="pr-fields">
-              <div>
-                <label class="form-label" for="pr-prenom">Prénom</label>
-                <input
-                  id="pr-prenom"
-                  class="form-control"
-                  name="prenom"
-                  autocomplete="off"
-                  [(ngModel)]="form.prenom"
-                />
-              </div>
-              <div>
-                <label class="form-label" for="pr-nom">Nom</label>
-                <input
-                  id="pr-nom"
-                  class="form-control"
-                  name="nom"
-                  autocomplete="off"
-                  [(ngModel)]="form.nom"
-                />
-              </div>
-              <div>
-                <label class="form-label" for="pr-email">E-mail</label>
-                <input
-                  id="pr-email"
-                  type="email"
-                  class="form-control"
-                  name="email"
-                  autocomplete="off"
-                  [(ngModel)]="form.email"
-                />
-              </div>
-              <div>
-                <label class="form-label" for="pr-societe">Société <small>facultatif</small></label>
-                <input
-                  id="pr-societe"
-                  class="form-control"
-                  name="societe"
-                  autocomplete="off"
-                  [(ngModel)]="form.societe"
-                />
-              </div>
-              <div class="pr-fields__wide">
-                <label class="form-label" for="pr-song">Chanson à présenter</label>
-                <select id="pr-song" class="form-select" name="id_song" [(ngModel)]="form.id_song">
-                  <option value="">Choisir une chanson…</option>
-                  @if (missingSong) {
-                    <option [value]="contact?.data.id_song">{{ missingSong }}</option>
-                  }
-                  @for (song of songs; track song.id) {
-                    <option [value]="song.id">{{ song.title }}</option>
-                  }
-                </select>
-              </div>
-              <div class="pr-fields__wide">
-                <label class="form-label" for="pr-notes"
-                  >Notes <small>pour vous, jamais envoyées</small></label
-                >
-                <textarea
-                  id="pr-notes"
-                  class="form-control"
-                  rows="3"
-                  name="notes"
-                  [(ngModel)]="form.notes"
-                ></textarea>
-              </div>
-            </div>
-            <div class="pr-actions">
-              @if (contact; as row) {
-                <button type="submit" class="btn pr-btn" [disabled]="busy || !changed">
-                  Enregistrer
-                </button>
-                <button
-                  type="button"
-                  class="btn pr-btn pr-btn--danger"
-                  [disabled]="busy"
-                  (click)="deleteContact(row)"
-                >
-                  <i class="ri-delete-bin-line"></i> Supprimer
-                </button>
-              } @else {
-                <button type="submit" class="btn pr-btn" [disabled]="busy">Enregistrer</button>
-                <button
-                  type="button"
-                  class="btn pr-btn pr-btn--soft"
-                  [disabled]="busy"
-                  (click)="saveContact(true)"
-                >
-                  Enregistrer et présenter la chanson
-                </button>
-              }
-            </div>
-          </form>
-
-          @if (contact; as row) {
-            <section class="card pr-panel">
-              <h2>E-mails envoyés</h2>
-              @if (row.history.length) {
-                <ol class="pr-history">
-                  @for (line of row.history; track $index) {
-                    <li [class.is-error]="line.error">
-                      <strong>{{ line.label }}</strong>
-                      <span>{{ line.date }}</span>
-                      @if (line.error) {
-                        <span>Non envoyé : {{ line.error }}</span>
-                      }
-                    </li>
-                  }
-                </ol>
-              } @else {
-                <p class="pr-none">Aucun pour le moment.</p>
-              }
-            </section>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- ==================== Éditeur de texte ==================== -->
-    @if (view === 'editor' && editor) {
-      <div class="pr-screen">
-        <button type="button" class="pr-back" (click)="back()">
-          <i class="ri-arrow-left-line"></i>
-          {{ editor.kind !== 'write' ? 'Textes des e-mails' : contact ? contact.name : 'Contacts' }}
-        </button>
-
-        <header class="pr-title">
-          @if (editor.kind === 'write') {
-            <h1>Écrire à {{ editor.contact?.name }}</h1>
-            <p>Cet e-mail ne change rien aux rappels automatiques.</p>
-          } @else if (editor.kind === 'auto') {
-            <h1>{{ editor.name }}</h1>
-            <p>Ce texte sert pour tous vos contacts.</p>
-          } @else {
-            <h1>{{ editor.id ? 'Modifier le modèle' : 'Nouveau modèle' }}</h1>
-          }
-        </header>
-
-        <div class="pr-columns pr-columns--even">
-          <form
-            class="card pr-panel"
-            (ngSubmit)="editor.kind === 'write' ? sendEmail() : saveText()"
-            novalidate
-          >
-            @if (editor.kind === 'write' && (savedTemplates.length || autoTemplates.length)) {
-              <div>
-                <label class="form-label" for="pr-source"
-                  >Partir d'un texte <small>facultatif</small></label
-                >
-                <select
-                  id="pr-source"
-                  class="form-select"
-                  name="source"
-                  [ngModel]="editor.source"
-                  (ngModelChange)="chooseSource($event)"
-                >
-                  <option value="">Message vide</option>
-                  @if (savedTemplates.length) {
-                    <optgroup label="Mes modèles">
-                      @for (t of savedTemplates; track t.id) {
-                        <option [value]="'saved:' + t.id">{{ t.name }}</option>
-                      }
-                    </optgroup>
-                  }
-                  <optgroup label="Envoyés par le site">
-                    @for (t of autoTemplates; track t.key) {
-                      <option [value]="'auto:' + t.key">
-                        {{ autoTexts[t.key]?.label || t.label }}
-                      </option>
-                    }
-                  </optgroup>
-                </select>
-              </div>
-            }
-            @if (editor.kind === 'saved') {
-              <div>
-                <label class="form-label" for="pr-name"
-                  >Nom du modèle <small>pour vous, jamais envoyé</small></label
-                >
-                <input
-                  id="pr-name"
-                  class="form-control"
-                  maxlength="120"
-                  name="name"
-                  autocomplete="off"
-                  [(ngModel)]="editor.name"
-                />
-              </div>
-            }
-            <div>
-              <label class="form-label" for="pr-subject">Objet</label>
-              <input
-                id="pr-subject"
-                class="form-control"
-                name="subject"
-                autocomplete="off"
-                [(ngModel)]="editor.subject"
-              />
-            </div>
-            <div>
-              <label class="form-label" for="pr-body">Texte</label>
-              <textarea
-                id="pr-body"
-                #area
-                class="form-control"
-                rows="12"
-                name="body"
-                [(ngModel)]="editor.body"
-              ></textarea>
-              <div class="pr-insert">
-                <span>Insérer :</span>
-                @for (p of placeholders; track p.code) {
-                  <button type="button" (click)="insert(p.code, area)">{{ p.label }}</button>
-                }
-              </div>
-            </div>
-
-            @if (editor.naming) {
-              <div class="pr-naming">
-                <label class="form-label" for="pr-new-name">Nom du modèle</label>
-                <div>
-                  <input
-                    id="pr-new-name"
-                    class="form-control"
-                    maxlength="120"
-                    name="newName"
-                    autocomplete="off"
-                    [(ngModel)]="editor.name"
-                    (keydown.enter)="$event.preventDefault(); saveText()"
-                  />
-                  <button
-                    type="button"
-                    class="btn pr-btn pr-btn--soft"
-                    [disabled]="busy"
-                    (click)="saveText()"
-                  >
-                    Enregistrer
-                  </button>
+                <div *ngIf="showHow">
+                    <ol class="pr-steps">
+                        <li>
+                            <span class="pr-steps__num">1</span>
+                            <div><strong>Ajoutez le contact</strong>
+                                <p>Nom, e-mail, maison d'édition et la <strong>musique à lui présenter</strong> (obligatoire
+                                    pour envoyer). Rien n'est envoyé à cette étape : le contact est en « Brouillon ».</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="pr-steps__num">2</span>
+                            <div><strong>Envoyez la présentation (J0)</strong>
+                                <p>Bouton <strong>« Envoyer présentation »</strong> sur sa ligne : il reçoit le premier
+                                    e-mail avec le lien vers la fiche de la musique. La séquence démarre.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="pr-steps__num">3</span>
+                            <div><strong>Relances automatiques</strong>
+                                <p>Sans réponse de sa part, le site le relance tout seul, chaque jour à 9 h :
+                                    <strong>J+10</strong>, <strong>J+30</strong> puis <strong>J+60</strong>. Le dossier est
+                                    clôturé à <strong>J+90</strong>, sans nouvel e-mail.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="pr-steps__num">4</span>
+                            <div><strong>Il vous répond ?</strong>
+                                <p>Cliquez aussitôt sur <strong>« A répondu »</strong> : ses relances s'arrêtent. Le site ne
+                                    voit pas les réponses, c'est à vous de le signaler.</p>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="pr-legend">
+                        <span class="pr-legend__title">Statuts :</span>
+                        <span><span class="badge bg-secondary">Brouillon</span> présentation pas encore envoyée</span>
+                        <span><span class="badge bg-primary">Séquence en cours</span> relances programmées</span>
+                        <span><span class="badge bg-success">A répondu</span> relances arrêtées</span>
+                        <span><span class="badge bg-warning">En attente (J+90)</span> plus de relance, dossier en
+                            attente</span>
+                    </div>
                 </div>
-              </div>
-            }
-
-            <div class="pr-actions">
-              @if (editor.kind === 'write') {
-                <button type="submit" class="btn pr-btn" [disabled]="busy">
-                  <i class="ri-send-plane-fill"></i> {{ busy ? 'Un instant…' : 'Envoyer' }}
-                </button>
-                @if (!editor.naming) {
-                  <button type="button" class="pr-link" (click)="editor.naming = true">
-                    Garder ce texte comme modèle
-                  </button>
-                }
-              } @else {
-                <button type="submit" class="btn pr-btn" [disabled]="busy || !changed">
-                  Enregistrer
-                </button>
-                @if (editor.kind === 'auto' && editor.custom) {
-                  <button type="button" class="pr-link" (click)="resetAuto()">
-                    Rétablir le texte d'origine
-                  </button>
-                }
-                @if (editor.kind === 'saved' && editor.id) {
-                  <button
-                    type="button"
-                    class="btn pr-btn pr-btn--danger"
-                    [disabled]="busy"
-                    (click)="deleteSaved()"
-                  >
-                    <i class="ri-delete-bin-line"></i> Supprimer
-                  </button>
-                }
-              }
             </div>
-          </form>
 
-          <section class="card pr-panel pr-preview">
-            <h2>Aperçu</h2>
-            <p class="pr-preview__to">
-              {{
-                editor.contact
-                  ? 'Ce que recevra ' + editor.contact.data.email
-                  : 'Avec un contact inventé'
-              }}
+            <!-- Modèles personnels -->
+            <div class="card mb-4" *ngIf="showSaved">
+                <div class="card-body">
+                    <h5>Mes modèles d'e-mails</h5>
+                    <p class="text-muted small mb-3">Des textes prêts à l'emploi pour vos e-mails personnalisés. Pour en
+                        utiliser un, cliquez sur « Écrire » sur la ligne d'un contact.</p>
+                    <p *ngIf="!savedTemplates.length">Aucun modèle pour le moment.</p>
+                    <ul class="pr-saved" *ngIf="savedTemplates.length">
+                        <li *ngFor="let template of savedTemplates">
+                            <div><strong>{{ template.name }}</strong><small>{{ template.subject }}</small></div>
+                            <button class="btn btn-sm btn-light-primary" (click)="editSaved(template)">Modifier</button>
+                            <button class="btn btn-sm btn-light-danger" (click)="deleteSaved(template)">Supprimer</button>
+                        </li>
+                    </ul>
+                    <button class="btn btn-custom me-2" (click)="newTemplate()"><i class="ri-add-line"></i> Nouveau
+                        modèle</button>
+                    <button class="btn btn-outline-secondary" (click)="showSaved = false">Fermer</button>
+                </div>
+            </div>
+
+            <!-- E-mail personnalisé à un contact, ou modèle -->
+            <div class="card mb-4" id="pr-editor" *ngIf="editor">
+                <div class="card-body">
+                    <ng-container *ngIf="editor.prospect; else templateHead">
+                        <h5>Écrire à {{ editor.prospect.prenom }} {{ editor.prospect.nom }}</h5>
+                        <p class="text-muted small mb-3">L'e-mail part à {{ editor.prospect.email }}. Il ne change rien aux
+                            relances automatiques de ce contact.</p>
+                        <div class="mb-3">
+                            <label class="form-label" for="pr-source">Partir d'un modèle</label>
+                            <select id="pr-source" class="form-select" [ngModel]="editor.source"
+                                (ngModelChange)="chooseSource($event)" name="editorSource">
+                                <option value="">— Message vide —</option>
+                                <optgroup label="Mes modèles" *ngIf="savedTemplates.length">
+                                    <option *ngFor="let t of savedTemplates" [value]="'saved:' + t.id">{{ t.name }}</option>
+                                </optgroup>
+                                <optgroup label="E-mails automatiques" *ngIf="templates.length">
+                                    <option *ngFor="let t of templates" [value]="'sequence:' + t.key">{{ t.label }}</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </ng-container>
+                    <ng-template #templateHead>
+                        <h5>{{ editor.template ? 'Modifier le modèle' : 'Nouveau modèle' }}</h5>
+                    </ng-template>
+
+                    <div class="mb-3" *ngIf="editor.naming">
+                        <label class="form-label" for="pr-name">Nom du modèle</label>
+                        <input id="pr-name" type="text" class="form-control" maxlength="120"
+                            placeholder="Ex. Prise de contact label" [(ngModel)]="editor.name" name="editorName">
+                        <small class="text-muted">Pour vous seulement, jamais envoyé.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="pr-subject">Sujet</label>
+                        <input id="pr-subject" type="text" class="form-control" [(ngModel)]="editor.subject"
+                            name="editorSubject">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="pr-body">Texte</label>
+                        <div class="pr-chips">
+                            <span>Ajouter :</span>
+                            <button type="button" *ngFor="let p of placeholders" (click)="insertPlaceholder(p, area)">{{ p }}</button>
+                        </div>
+                        <textarea id="pr-body" #area class="form-control" rows="10" [(ngModel)]="editor.body"
+                            name="editorBody"></textarea>
+                        <small class="text-muted">Les mots entre accolades sont remplacés à l'envoi par les informations du
+                            contact. Le logo et le pied de page Créatoké sont ajoutés automatiquement.</small>
+                    </div>
+
+                    <div class="pr-preview" *ngIf="editor.prospect && (editor.subject || editor.body)">
+                        <span class="pr-preview__label">Ce que le contact recevra</span>
+                        <strong>{{ preview(editor.subject) }}</strong>
+                        <p>{{ preview(editor.body) }}</p>
+                        <span class="pr-preview__warn" *ngIf="emptyPlaceholders.length"><i class="ri-error-warning-line"></i>
+                            Non renseigné sur sa fiche, donc vide : {{ emptyPlaceholders.join(', ') }}</span>
+                    </div>
+
+                    <div class="pr-editor-actions">
+                        <ng-container *ngIf="editor.prospect">
+                            <button class="btn btn-custom" [disabled]="loading" (click)="sendCustomEmail()">
+                                <i class="ri-send-plane-fill"></i> {{ loading ? 'Envoi…' : 'Envoyer' }}</button>
+                            <button class="btn btn-outline-secondary" *ngIf="!editor.naming"
+                                (click)="editor.naming = true; editor.name = ''"><i class="ri-save-line"></i> Enregistrer
+                                comme nouveau modèle</button>
+                            <button class="btn btn-outline-secondary" *ngIf="editor.naming" [disabled]="templateLoading"
+                                (click)="saveAsTemplate(false)"><i class="ri-save-line"></i> Enregistrer le modèle</button>
+                            <button class="btn btn-outline-secondary" *ngIf="editor.template && !editor.naming"
+                                [disabled]="templateLoading" (click)="saveAsTemplate(true)">Mettre à jour « {{
+                                editor.template.name }} »</button>
+                        </ng-container>
+                        <button class="btn btn-custom" *ngIf="!editor.prospect" [disabled]="templateLoading"
+                            (click)="saveAsTemplate(true)">Enregistrer le modèle</button>
+                        <button class="btn btn-outline-secondary" (click)="closeEditor()">Annuler</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Édition des emails de la séquence -->
+            <div class="card mb-4" *ngIf="showTemplates">
+                <div class="card-body">
+                    <h5>E-mails automatiques</h5>
+                    <p class="text-muted small mb-2">
+                        Ces 4 e-mails sont envoyés à tous les contacts : la présentation (J0), puis les relances à J+10,
+                        J+30 et J+60. Personnalisez le sujet et le texte de chacun ; un e-mail modifié est marqué
+                        « personnalisé » et peut revenir au texte par défaut.
+                    </p>
+                    <p class="text-muted small mb-3">
+                        Ces mots entre accolades sont remplacés à l'envoi par les informations du contact :
+                        <code>{{ '{prenom}' }}</code> prénom, <code>{{ '{nom}' }}</code> nom,
+                        <code>{{ '{societe}' }}</code> maison d'édition, <code>{{ '{titre}' }}</code> titre de la
+                        musique, <code>{{ '{lien}' }}</code> lien vers sa fiche.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Email à modifier</label>
+                            <select class="form-select" [ngModel]="selectedTemplateKey" (ngModelChange)="selectTemplate($event)" name="templateKey">
+                                <option *ngFor="let template of templates" [value]="template.key">
+                                    {{ template.label }}{{ template.custom ? ' — personnalisé' : '' }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Sujet</label>
+                            <input type="text" class="form-control" [(ngModel)]="templateForm.subject" name="templateSubject">
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Contenu (texte uniquement)</label>
+                            <textarea class="form-control" rows="12" [(ngModel)]="templateForm.body" name="templateBody"></textarea>
+                            <small class="text-muted">
+                                Le texte est mis en page automatiquement dans le gabarit Créatoké (logo et pied de page).
+                                La variable {{ '{lien}' }} devient un lien cliquable vers la musique.
+                            </small>
+                        </div>
+                    </div>
+                    <button class="btn btn-custom me-2" [disabled]="templateLoading" (click)="saveTemplate()">Enregistrer</button>
+                    <button class="btn btn-outline-secondary me-2" [disabled]="templateLoading || !selectedTemplate?.custom" (click)="resetTemplate()">Rétablir le texte par défaut</button>
+                    <button class="btn btn-outline-secondary" (click)="showTemplates = false">Fermer</button>
+                </div>
+            </div>
+
+            <!-- Formulaire création / édition -->
+            <div class="card mb-4" *ngIf="showForm">
+                <div class="card-body">
+                    <h5>{{ editingId ? 'Modifier le contact' : 'Nouveau contact' }}</h5>
+                    <p class="text-muted small mb-3">Rien n'est envoyé en enregistrant : la présentation part seulement
+                        quand vous cliquez sur « Envoyer présentation » dans la liste.</p>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Prénom</label>
+                            <input type="text" class="form-control" [(ngModel)]="form.prenom" name="prenom">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom</label>
+                            <input type="text" class="form-control" [(ngModel)]="form.nom" name="nom">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email *</label>
+                            <input type="email" class="form-control" [(ngModel)]="form.email" name="email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Société / Maison d'édition</label>
+                            <input type="text" class="form-control" [(ngModel)]="form.societe" name="societe">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Musique à présenter</label>
+                            <small class="d-block text-muted mb-1">Son lien est inséré dans les e-mails. Obligatoire
+                                pour envoyer la présentation.</small>
+                            <select class="form-select" [(ngModel)]="form.id_song" name="id_song">
+                                <option value="">— Choisir une musique —</option>
+                                <option *ngFor="let song of songs" [value]="song.id">{{ song.title }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Notes</label>
+                            <small class="d-block text-muted mb-1">Pour vous seulement, jamais envoyées.</small>
+                            <textarea class="form-control" rows="2" [(ngModel)]="form.notes" name="notes"></textarea>
+                        </div>
+                    </div>
+                    <button class="btn btn-custom me-2" [disabled]="loading" (click)="submit()">Enregistrer</button>
+                    <button class="btn btn-outline-secondary" (click)="cancelForm()">Annuler</button>
+                </div>
+            </div>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Société</th>
+                        <th scope="col">Musique</th>
+                        <th scope="col">Étape</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Dernier envoi</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <ng-container *ngFor="let prospect of prospects">
+                        <tr>
+                            <td>{{ prospect.prenom }} {{ prospect.nom }}</td>
+                            <td>{{ prospect.email }}</td>
+                            <td>{{ prospect.societe || '—' }}</td>
+                            <td>
+                                <a *ngIf="prospect.lien_musique" [href]="prospect.lien_musique" target="_blank" rel="noopener noreferrer">{{ prospect.titre_chanson }}</a>
+                                <span *ngIf="!prospect.lien_musique">—</span>
+                            </td>
+                            <td>{{ stepLabels[prospect.currentStep] || '—' }}</td>
+                            <td>
+                                <span class="badge"
+                                      [class.bg-secondary]="prospect.sequenceStatus === 'draft'"
+                                      [class.bg-primary]="prospect.sequenceStatus === 'active'"
+                                      [class.bg-success]="prospect.sequenceStatus === 'replied'"
+                                      [class.bg-warning]="prospect.sequenceStatus === 'closed'">
+                                    {{ statusLabels[prospect.sequenceStatus] || prospect.sequenceStatus }}
+                                </span>
+                            </td>
+                            <td>{{ lastSent(prospect) }}</td>
+                            <td class="actions">
+                                <button class="btn btn-sm btn-custom me-1" *ngIf="prospect.sequenceStatus === 'draft'"
+                                        [disabled]="loading || !prospect.lien_musique"
+                                        title="{{ !prospect.lien_musique ? 'Associez d\'abord une musique' : 'Envoyer la présentation (J0)' }}"
+                                        (click)="sendPresentation(prospect)">Envoyer présentation</button>
+                                <button class="btn btn-sm btn-light-primary me-1" *ngIf="prospect.sequenceStatus === 'active'"
+                                        (click)="markReplied(prospect)">A répondu</button>
+                                <button class="btn btn-sm btn-light-primary me-1" title="Écrire un e-mail personnalisé"
+                                        (click)="writeTo(prospect)">Écrire</button>
+                                <button class="btn btn-sm btn-light-primary me-1" (click)="openEdit(prospect)">Modifier</button>
+                                <button class="btn btn-sm btn-light-primary me-1" (click)="toggleHistory(prospect)">Historique</button>
+                                <button class="btn btn-sm btn-light-danger" (click)="delete(prospect)">Supprimer</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="expandedId === prospect.id">
+                            <td colspan="8" class="history-row">
+                                <strong>Historique des envois :</strong>
+                                <ul *ngIf="prospect.history?.length; else noHistory">
+                                    <li *ngFor="let entry of prospect.history">
+                                        {{ formatDate(entry.sentAt) }} — {{ entry.label }}
+                                        <span *ngIf="!entry.ok" class="text-danger"> (échec : {{ entry.error }})</span>
+                                    </li>
+                                </ul>
+                                <ng-template #noHistory><p class="mb-0">Aucun envoi pour le moment.</p></ng-template>
+                                <div *ngIf="prospect.notes" class="mt-2"><strong>Notes :</strong> {{ prospect.notes }}</div>
+                            </td>
+                        </tr>
+                    </ng-container>
+                    <tr *ngIf="!prospects.length">
+                        <td colspan="8" class="pr-empty">
+                            <i class="ri-user-search-line"></i>
+                            <strong>Aucun contact pour le moment</strong>
+                            <span>Ajoutez un premier éditeur avec « Ajouter un contact », puis envoyez-lui la
+                                présentation.</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p class="text-muted small">
+                <i class="ri-information-line"></i> « Historique » montre les e-mails déjà envoyés à un contact.
+                « Supprimer » efface le contact et arrête ses relances. Un contact déjà présenté ne peut pas recevoir
+                une deuxième fois la présentation, mais vous pouvez lui envoyer un e-mail personnalisé avec « Écrire ».
             </p>
-            @if (editor.subject || editor.body) {
-              <strong>{{ preview(editor.subject) }}</strong>
-              <p class="pr-preview__body">{{ preview(editor.body) }}</p>
-            } @else {
-              <p class="pr-none">Votre texte s'affichera ici.</p>
-            }
-            @if (emptyFields) {
-              <p class="is-warn">Sa fiche n'indique pas : {{ emptyFields }}.</p>
-            }
-          </section>
         </div>
-      </div>
-    }
-  </div>
+    </div>
 </div>
-
-<!-- Le seul bouton mis en avant, selon la situation du contact -->
-<ng-template #mainAction let-row>
-  @switch (row.status) {
-    @case ('draft') {
-      @if (row.hasSong) {
-        <button type="button" class="btn pr-btn" [disabled]="busy" (click)="sendPresentation(row)">
-          <i class="ri-send-plane-fill"></i> Présenter la chanson
-        </button>
-      } @else {
-        <button type="button" class="btn pr-btn pr-btn--soft" (click)="openContact(row)">
-          <i class="ri-disc-line"></i> Choisir la chanson
-        </button>
-      }
-    }
-    @case ('active') {
-      <button type="button" class="btn pr-btn pr-btn--soft" (click)="markReplied(row)">
-        <i class="ri-check-line"></i> A répondu
-      </button>
-    }
-    @default {
-      <button type="button" class="btn pr-btn pr-btn--soft" (click)="writeTo(row)">
-        <i class="ri-mail-line"></i> Écrire
-      </button>
-    }
-  }
-</ng-template>

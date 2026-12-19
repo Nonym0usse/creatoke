@@ -157,18 +157,6 @@ export class PlayerService {
   }
 
   /**
-   * Chanson suivante. Sur la dernière, la bibliothèque audio revient à la première
-   * mais la laisse en pause : on la lance, puisque c'est un clic volontaire.
-   */
-  next(): void {
-    Amplitude.next();
-    if (!this.isPlaying) {
-      this.play();
-      this.playButtonToggleClass(true);
-    }
-  }
-
-  /**
    * Remove class from play button
    */
   buttonRemoveClass(): void {
@@ -198,14 +186,6 @@ export class PlayerService {
   }
 
   /**
-   * Boutons de la page : « pause » sur le titre en cours, « lecture » sur les autres
-   */
-  syncButtons(): void {
-    this.buttonRemoveClass();
-    if (this.isPlaying) this.buttonAddClass();
-  }
-
-  /**
    * Change player play/pause button classes
    * @param playing
    */
@@ -226,10 +206,18 @@ export class PlayerService {
   }
 
   /**
-   * Partie remplie du curseur de volume (couleurs dans scss/framework/_player.scss)
+   * Set volume slider background gradient
    */
   volumeBackground(): void {
-    this.volume?.style.setProperty('--level', `${this.volume.value}%`);
+    const value = parseInt(this.volume.value, 10);
+
+    // Change input background gradient
+    const color = Constant.DARK_MODE ? '255, 255, 255' : Utils.getCSSVarValue('dark-rgb');
+    const gradient = 'linear-gradient(to right, rgb(' +
+    color + ') 0%, rgb(' + color + ') ' + value + '%, rgba(' +
+    color + ', 0.2) ' + value + '%, rgba(' + color + ', 0.2) 100%)';
+
+    this.volume.style.background = gradient;
   }
 
   /**
@@ -494,7 +482,7 @@ export class PlayerService {
       if (this.songs.length >= 2 && !this.mediaControls.nextPrev) {
           this.mediaControls.nextPrev = true;
           MEDIA.setActionHandler('previoustrack', () => Amplitude.prev(playlistName));
-          MEDIA.setActionHandler('nexttrack', () => this.next());
+          MEDIA.setActionHandler('nexttrack', () => Amplitude.next(playlistName));
       }
     }
   }

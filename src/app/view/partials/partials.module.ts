@@ -17,7 +17,6 @@ import { CommentComponent } from './comment/comment.component';
 import { NotificationsComponent } from './notifications/notifications.component';
 import { ProgressBarComponent } from './progress-bar/progress-bar.component';
 import { RichEditorComponent } from './rich-editor/rich-editor.component';
-import { ScrollbarComponent } from './scrollbar/scrollbar.component';
 
 
 @NgModule({
@@ -31,7 +30,6 @@ import { ScrollbarComponent } from './scrollbar/scrollbar.component';
     NotificationsComponent,
     ProgressBarComponent,
     RichEditorComponent,
-    ScrollbarComponent,
   ],
   imports: [
     // Angular
@@ -53,7 +51,6 @@ import { ScrollbarComponent } from './scrollbar/scrollbar.component';
     NotificationsComponent,
     ProgressBarComponent,
     RichEditorComponent,
-    ScrollbarComponent,
     // Modules
     CoreModule
   ]
