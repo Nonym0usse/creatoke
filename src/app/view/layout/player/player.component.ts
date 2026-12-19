@@ -107,6 +107,10 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.playerService.onSongChange();
   }
 
+  next(): void {
+    this.playerService.next();
+  }
+
   /**
    * Pause and hide player bar
    */

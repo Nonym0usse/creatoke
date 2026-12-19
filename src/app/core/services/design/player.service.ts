@@ -157,6 +157,18 @@ export class PlayerService {
   }
 
   /**
+   * Chanson suivante. Sur la dernière, la bibliothèque audio revient à la première
+   * mais la laisse en pause : on la lance, puisque c'est un clic volontaire.
+   */
+  next(): void {
+    Amplitude.next();
+    if (!this.isPlaying) {
+      this.play();
+      this.playButtonToggleClass(true);
+    }
+  }
+
+  /**
    * Remove class from play button
    */
   buttonRemoveClass(): void {
@@ -474,7 +486,7 @@ export class PlayerService {
       if (this.songs.length >= 2 && !this.mediaControls.nextPrev) {
           this.mediaControls.nextPrev = true;
           MEDIA.setActionHandler('previoustrack', () => Amplitude.prev(playlistName));
-          MEDIA.setActionHandler('nexttrack', () => Amplitude.next(playlistName));
+          MEDIA.setActionHandler('nexttrack', () => this.next());
       }
     }
   }

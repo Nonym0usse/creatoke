@@ -44,7 +44,8 @@
         </button>
         <button
           type="button"
-          class="amplitude-next btn btn-icon"
+          class="player-next btn btn-icon"
+          (click)="next()"
           aria-label="Chanson suivante"
           title="Chanson suivante"
           [disabled]="(playlist?.length ?? 0) < 2"

@@ -27,13 +27,18 @@
         @for (song of results; track song) {
           <div class="col-xl-3 col-md-4 col-sm-6">
             <div class="list__item">
-              <a class="list__cover" [routerLink]="['/song', song.category, song.slug]">
+              <a
+                class="list__cover"
+                [routerLink]="['/song', song.category, song.slug]"
+                (click)="hideSearchView()"
+              >
                 <img [src]="song.image" [alt]="song.title" />
               </a>
               <div class="list__content">
                 <a
                   class="list__title text-truncate"
                   [routerLink]="['/song', song.category, song.slug]"
+                  (click)="hideSearchView()"
                 >
                   {{ song.title }}
                 </a>
