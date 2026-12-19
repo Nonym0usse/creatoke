@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { CategoryService } from '../../../core/services/api/category.service';
@@ -19,6 +19,8 @@ const HEAVY_MB = 4;
   selector: 'app-backgroundimage',
   templateUrl: './backgroundimage.component.html',
   styleUrls: ['../song/song-form.scss', './backgroundimage.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class BackgroundimageComponent implements OnInit, OnDestroy {
   /** Image actuellement en ligne. */
@@ -44,7 +46,8 @@ export class BackgroundimageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.title.setTitle('Créatoke | Image de fond');
-    this.categoryService.getBackgroundImg()
+    this.categoryService
+      .getBackgroundImg()
       .then((r) => (this.picturebackground = r.data?.[0]?.picture ?? ''))
       .finally(() => (this.loadingCurrent = false));
   }
@@ -64,7 +67,9 @@ export class BackgroundimageComponent implements OnInit, OnDestroy {
     input.value = ''; // permet de choisir à nouveau le même fichier
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      this.notify.warning('Ce fichier n\'est pas une image. Choisissez une photo (JPG, PNG ou WebP).');
+      this.notify.warning(
+        "Ce fichier n'est pas une image. Choisissez une photo (JPG, PNG ou WebP)."
+      );
       return;
     }
 
@@ -84,35 +89,63 @@ export class BackgroundimageComponent implements OnInit, OnDestroy {
         const h = img.naturalHeight;
         const mb = file.size / 1024 / 1024;
         const checks: ImageCheck[] = [];
-        checks.push(w >= MIN_WIDTH
-          ? { kind: 'ok', text: `Bonne taille (${w} × ${h} px) : l'image restera nette sur un grand écran.` }
-          : { kind: 'warn', text: `Image petite (${w} × ${h} px) : elle risque d'être floue sur un grand écran. Idéalement, au moins 1920 px de large.` });
-        checks.push(w / h >= MIN_RATIO
-          ? { kind: 'ok', text: 'Format en largeur (paysage) : adapté au bandeau.' }
-          : { kind: 'warn', text: 'Image plutôt carrée ou verticale : seule une bande horizontale, au centre, sera visible. Regardez bien l\'aperçu.' });
+        checks.push(
+          w >= MIN_WIDTH
+            ? {
+                kind: 'ok',
+                text: `Bonne taille (${w} × ${h} px) : l'image restera nette sur un grand écran.`,
+              }
+            : {
+                kind: 'warn',
+                text: `Image petite (${w} × ${h} px) : elle risque d'être floue sur un grand écran. Idéalement, au moins 1920 px de large.`,
+              }
+        );
+        checks.push(
+          w / h >= MIN_RATIO
+            ? { kind: 'ok', text: 'Format en largeur (paysage) : adapté au bandeau.' }
+            : {
+                kind: 'warn',
+                text: "Image plutôt carrée ou verticale : seule une bande horizontale, au centre, sera visible. Regardez bien l'aperçu.",
+              }
+        );
         if (mb > HEAVY_MB) {
-          checks.push({ kind: 'warn', text: `Image lourde (${mb.toFixed(1)} Mo) : les pages mettront plus de temps à s'afficher. Moins de ${HEAVY_MB} Mo, c'est mieux.` });
+          checks.push({
+            kind: 'warn',
+            text: `Image lourde (${mb.toFixed(1)} Mo) : les pages mettront plus de temps à s'afficher. Moins de ${HEAVY_MB} Mo, c'est mieux.`,
+          });
         }
         resolve(checks);
       };
-      img.onerror = () => resolve([{ kind: 'warn', text: 'Impossible de lire cette image : vérifiez qu\'elle s\'ouvre bien sur votre ordinateur.' }]);
+      img.onerror = () =>
+        resolve([
+          {
+            kind: 'warn',
+            text: "Impossible de lire cette image : vérifiez qu'elle s'ouvre bien sur votre ordinateur.",
+          },
+        ]);
       img.src = src;
     });
   }
 
   private startUpload(file: File): void {
     this.progress = 0;
-    const { progress$, result$ } = this.uploader.startUpload(file, 'picture', 'background', { resizeImages: false });
+    const { progress$, result$ } = this.uploader.startUpload(file, 'picture', 'background', {
+      resizeImages: false,
+    });
     this.upload = new Subscription();
     this.upload.add(progress$.subscribe((p) => (this.progress = p)));
-    this.upload.add(result$.subscribe({
-      next: (result) => (this.uploaded = result),
-      error: (err) => {
-        console.error('Upload error:', err);
-        this.notify.error(`L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et réessayez.`);
-        this.discard();
-      },
-    }));
+    this.upload.add(
+      result$.subscribe({
+        next: (result) => (this.uploaded = result),
+        error: (err) => {
+          console.error('Upload error:', err);
+          this.notify.error(
+            `L'envoi de « ${file.name} » a échoué. Vérifiez votre connexion internet et réessayez.`
+          );
+          this.discard();
+        },
+      })
+    );
   }
 
   /** Abandonne la nouvelle image (rien ne change sur le site). */
@@ -130,20 +163,26 @@ export class BackgroundimageComponent implements OnInit, OnDestroy {
     if (!this.uploaded) return;
     const ok = await this.notify.confirm({
       title: 'Mettre cette image en fond ?',
-      message: 'Elle s\'affichera en haut de toutes les pages du site. L\'image actuelle sera supprimée du serveur.',
+      message:
+        "Elle s'affichera en haut de toutes les pages du site. L'image actuelle sera supprimée du serveur.",
       confirmLabel: 'Oui, utiliser cette image',
     });
     if (!ok) return;
 
     this.isSaving = true;
     try {
-      await this.categoryService.createBackground({ picture: this.uploaded.url, picture_name: this.uploaded.fileName });
+      await this.categoryService.createBackground({
+        picture: this.uploaded.url,
+        picture_name: this.uploaded.fileName,
+      });
       this.picturebackground = this.uploaded.url;
       this.upload = undefined; // l'image est en ligne : ne pas la considérer comme abandonnée
       this.discard();
-      this.notify.success('Elle est visible en haut de toutes les pages du site.', { title: 'Nouvelle image de fond en place' });
+      this.notify.success('Elle est visible en haut de toutes les pages du site.', {
+        title: 'Nouvelle image de fond en place',
+      });
     } catch {
-      this.notify.error('L\'image de fond n\'a pas pu être changée. Réessayez dans un instant.');
+      this.notify.error("L'image de fond n'a pas pu être changée. Réessayez dans un instant.");
     } finally {
       this.isSaving = false;
     }

@@ -10,28 +10,30 @@
           <span class="bg-preview__search"></span>
           <span class="bg-preview__avatar"></span>
         </div>
-        <i class="ri-image-line bg-preview__empty" *ngIf="!src"></i>
+        @if (!src) {
+          <i class="ri-image-line bg-preview__empty"></i>
+        }
       </div>
-      <div class="bg-preview__page">
-        <span></span><span></span><span></span>
-      </div>
+      <div class="bg-preview__page"><span></span><span></span><span></span></div>
     </div>
-    <p class="bg-preview__caption"><i [class]="phone ? 'ri-smartphone-line' : 'ri-computer-line'"></i>
-      {{ phone ? 'Sur téléphone' : 'Sur ordinateur' }}</p>
+    <p class="bg-preview__caption">
+      <i [class]="phone ? 'ri-smartphone-line' : 'ri-computer-line'"></i>
+      {{ phone ? 'Sur téléphone' : 'Sur ordinateur' }}
+    </p>
   </div>
 </ng-template>
 
 <div class="under-hero container">
   <div class="section">
     <div class="song-form">
-
       <header class="card song-form__intro">
         <span class="song-form__eyebrow"><i class="ri-image-2-line"></i> Site</span>
         <h1 class="song-form__title">Image de <span class="text-primary">fond</span></h1>
         <p class="song-form__lead mb-0">
-          C'est la photo affichée <strong>en haut de toutes les pages</strong> du site, comme celle que vous voyez
-          au-dessus. Choisissez une nouvelle image, vérifiez l'aperçu, puis cliquez sur <strong>« Utiliser cette
-            image »</strong>. Tant que vous n'avez pas cliqué, rien ne change sur le site.
+          C'est la photo affichée <strong>en haut de toutes les pages</strong> du site, comme celle
+          que vous voyez au-dessus. Choisissez une nouvelle image, vérifiez l'aperçu, puis cliquez
+          sur <strong>« Utiliser cette image »</strong>. Tant que vous n'avez pas cliqué, rien ne
+          change sur le site.
         </p>
       </header>
 
@@ -43,15 +45,25 @@
           <span class="step__num"><i class="ri-image-line"></i></span>
           <div>
             <h2 class="step__title">L'image actuelle</h2>
-            <p class="step__help">Voici comment le haut des pages s'affiche en ce moment. Le bas de l'image est
-              assombri et passe sous le contenu de la page.</p>
+            <p class="step__help">
+              Voici comment le haut des pages s'affiche en ce moment. Le bas de l'image est assombri
+              et passe sous le contenu de la page.
+            </p>
           </div>
         </div>
-        <app-progress-bar *ngIf="loadingCurrent" label="Chargement de l'image…"></app-progress-bar>
-        <div class="bg-previews" *ngIf="!loadingCurrent">
-          <ng-container *ngTemplateOutlet="preview; context: { $implicit: picturebackground }"></ng-container>
-          <ng-container *ngTemplateOutlet="preview; context: { $implicit: picturebackground, phone: true }"></ng-container>
-        </div>
+        @if (loadingCurrent) {
+          <app-progress-bar label="Chargement de l'image…"></app-progress-bar>
+        }
+        @if (!loadingCurrent) {
+          <div class="bg-previews">
+            <ng-container
+              *ngTemplateOutlet="preview; context: { $implicit: picturebackground }"
+            ></ng-container>
+            <ng-container
+              *ngTemplateOutlet="preview; context: { $implicit: picturebackground, phone: true }"
+            ></ng-container>
+          </div>
+        }
       </section>
 
       <!-- ============================================================ -->
@@ -62,77 +74,118 @@
           <span class="step__num"><i class="ri-image-add-line"></i></span>
           <div>
             <h2 class="step__title">Choisir une nouvelle image</h2>
-            <p class="step__help">Cliquez sur la case en pointillés pour choisir une photo sur votre ordinateur, ou
-              faites-la glisser dessus.</p>
+            <p class="step__help">
+              Cliquez sur la case en pointillés pour choisir une photo sur votre ordinateur, ou
+              faites-la glisser dessus.
+            </p>
           </div>
         </div>
 
-        <div class="callout" *ngIf="!newPreview">
-          <i class="ri-lightbulb-line"></i>
-          <div>
-            <strong>Ce qui rend bien :</strong>
-            <ul class="mb-0">
-              <li>une photo <strong>en largeur</strong> (paysage), d'au moins <strong>1920 pixels</strong> de
-                large ;</li>
-              <li>le sujet <strong>au centre</strong> : sur téléphone, les côtés de l'image sont coupés ;</li>
-              <li>une image plutôt <strong>sombre ou peu chargée</strong> : la barre de recherche s'affiche
-                par-dessus.</li>
-            </ul>
+        @if (!newPreview) {
+          <div class="callout">
+            <i class="ri-lightbulb-line"></i>
+            <div>
+              <strong>Ce qui rend bien :</strong>
+              <ul class="mb-0">
+                <li>
+                  une photo <strong>en largeur</strong> (paysage), d'au moins
+                  <strong>1920 pixels</strong> de large ;
+                </li>
+                <li>
+                  le sujet <strong>au centre</strong> : sur téléphone, les côtés de l'image sont
+                  coupés ;
+                </li>
+                <li>
+                  une image plutôt <strong>sombre ou peu chargée</strong> : la barre de recherche
+                  s'affiche par-dessus.
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
+        }
 
-        <label class="drop drop--big" *ngIf="!newPreview">
-          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileSelected($event)"
-            aria-label="Choisir une nouvelle image de fond">
-          <i class="ri-upload-cloud-2-line"></i>
-          <span><strong>Choisir une image</strong> sur l'ordinateur</span>
-          <small>JPG, PNG ou WebP</small>
-        </label>
+        @if (!newPreview) {
+          <label class="drop drop--big">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onFileSelected($event)"
+              aria-label="Choisir une nouvelle image de fond"
+            />
+            <i class="ri-upload-cloud-2-line"></i>
+            <span><strong>Choisir une image</strong> sur l'ordinateur</span>
+            <small>JPG, PNG ou WebP</small>
+          </label>
+        }
 
-        <ng-container *ngIf="newPreview">
+        @if (newPreview) {
           <p class="new-file"><i class="ri-image-line"></i> {{ newFileName }}</p>
-
-          <app-progress-bar *ngIf="uploading" label="Envoi de l'image…" [value]="progress"></app-progress-bar>
-
-          <ul class="checks" *ngIf="checks.length">
-            <li *ngFor="let c of checks" [class.checks__warn]="c.kind === 'warn'">
-              <i [class]="c.kind === 'ok' ? 'ri-checkbox-circle-fill' : 'ri-error-warning-fill'"></i>
-              <span>{{ c.text }}</span>
-            </li>
-          </ul>
-
+          @if (uploading) {
+            <app-progress-bar label="Envoi de l'image…" [value]="progress"></app-progress-bar>
+          }
+          @if (checks.length) {
+            <ul class="checks">
+              @for (c of checks; track c) {
+                <li [class.checks__warn]="c.kind === 'warn'">
+                  <i
+                    [class]="c.kind === 'ok' ? 'ri-checkbox-circle-fill' : 'ri-error-warning-fill'"
+                  ></i>
+                  <span>{{ c.text }}</span>
+                </li>
+              }
+            </ul>
+          }
           <h3 class="compare-title">Aperçu avec la nouvelle image</h3>
           <div class="bg-previews">
-            <ng-container *ngTemplateOutlet="preview; context: { $implicit: newPreview }"></ng-container>
-            <ng-container *ngTemplateOutlet="preview; context: { $implicit: newPreview, phone: true }"></ng-container>
+            <ng-container
+              *ngTemplateOutlet="preview; context: { $implicit: newPreview }"
+            ></ng-container>
+            <ng-container
+              *ngTemplateOutlet="preview; context: { $implicit: newPreview, phone: true }"
+            ></ng-container>
           </div>
-
           <div class="publish mt-4">
-            <button type="button" class="btn btn-custom btn-lg publish__btn" (click)="apply()"
-              [disabled]="!uploaded || isSaving">
+            <button
+              type="button"
+              class="btn btn-custom btn-lg publish__btn"
+              (click)="apply()"
+              [disabled]="!uploaded || isSaving"
+            >
               <i class="ri-check-line"></i>
-              {{ uploading ? 'Envoi en cours…' : (isSaving ? 'Mise en place…' : 'Utiliser cette image') }}
+              {{
+                uploading ? 'Envoi en cours…' : isSaving ? 'Mise en place…' : 'Utiliser cette image'
+              }}
             </button>
             <label class="btn btn-outline-secondary btn-lg mb-0 other-btn">
-              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileSelected($event)"
-                aria-label="Choisir une autre image">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onFileSelected($event)"
+                aria-label="Choisir une autre image"
+              />
               <i class="ri-image-edit-line"></i> Choisir une autre image
             </label>
-            <button type="button" class="cancel-link" (click)="discard()" [disabled]="isSaving">Annuler, garder l'image
-              actuelle</button>
+            <button type="button" class="cancel-link" (click)="discard()" [disabled]="isSaving">
+              Annuler, garder l'image actuelle
+            </button>
           </div>
-          <p class="form-text mt-3 mb-0" *ngIf="uploading">
-            <i class="ri-time-line"></i> Le bouton « Utiliser cette image » devient cliquable à la fin de l'envoi.
-          </p>
-        </ng-container>
+          @if (uploading) {
+            <p class="form-text mt-3 mb-0">
+              <i class="ri-time-line"></i> Le bouton « Utiliser cette image » devient cliquable à la
+              fin de l'envoi.
+            </p>
+          }
+        }
       </section>
     </div>
   </div>
 </div>
 
-<div class="fullscreen-loader" *ngIf="isSaving">
-  <div class="ai-loader">
-    <p>Mise en place de la nouvelle image…</p>
-    <app-progress-bar></app-progress-bar>
+@if (isSaving) {
+  <div class="fullscreen-loader">
+    <div class="ai-loader">
+      <p>Mise en place de la nouvelle image…</p>
+      <app-progress-bar></app-progress-bar>
+    </div>
   </div>
-</div>
+}

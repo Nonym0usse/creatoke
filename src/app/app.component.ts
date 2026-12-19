@@ -1,5 +1,5 @@
 // Angular
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 // Services
@@ -10,13 +10,13 @@ import { VisitService } from './core/services/global/visit.service';
 // Constant classes
 import { Constant } from './core/constants/constant';
 
-
 @Component({
   selector: 'app-root',
-  templateUrl: './app.component.html'
+  templateUrl: './app.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class AppComponent implements AfterViewInit {
-
   constant = Constant;
   // Theme subscription
   themeSubscription: Subscription | undefined;
@@ -25,7 +25,7 @@ export class AppComponent implements AfterViewInit {
     private loaderService: LoaderService,
     seoService: SeoService,
     private visitService: VisitService
-  ) { 
+  ) {
     this.loaderService.startLoading();
     seoService.init();
   }
@@ -37,5 +37,4 @@ export class AppComponent implements AfterViewInit {
     // Compteur de visites (un signal par chargement, sans cookie)
     this.visitService.ping();
   }
-  
 }

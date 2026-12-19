@@ -1,21 +1,31 @@
-
 <div class="list__item">
-    <div class="list__cover">
-        <a class="list__cover-link" [routerLink]="data.slug" [attr.aria-label]="'Voir ' + data.title">
-            <img [src]="data.image" [alt]="data.title" loading="lazy">
-        </a>
-        <a (click)="play($event)" class="btn btn-play btn-sm btn-default btn-icon rounded-pill" *ngIf="viewPlayButton" aria-label="Play pause" [attr.data-play-id]="data.id">
-            <i class="ri-play-fill icon-play"></i>
-            <i class="ri-pause-fill icon-pause"></i>
-        </a>
-    </div>
+  <div class="list__cover">
+    <a class="list__cover-link" [routerLink]="data.slug" [attr.aria-label]="'Voir ' + data.title">
+      <img [src]="data.image" [alt]="data.title" loading="lazy" />
+    </a>
+    @if (viewPlayButton) {
+      <a
+        (click)="play($event)"
+        class="btn btn-play btn-sm btn-default btn-icon rounded-pill"
+        aria-label="Play pause"
+        [attr.data-play-id]="data.id"
+      >
+        <i class="ri-play-fill icon-play"></i>
+        <i class="ri-pause-fill icon-pause"></i>
+      </a>
+    }
+  </div>
 
-    <div class="list__content">
-        <a [routerLink]="data.slug" class="list__title text-truncate">{{data.title}}</a>
-        <p class="list__subtitle text-truncate" *ngIf="data.artist">{{ data.artist }}</p>
-    </div>
+  <div class="list__content">
+    <a [routerLink]="data.slug" class="list__title text-truncate">{{ data.title }}</a>
+    @if (data.artist) {
+      <p class="list__subtitle text-truncate">{{ data.artist }}</p>
+    }
+  </div>
 
-    <ul class="list__option">
-        <li *ngIf="viewTime && data.duration">{{data.duration}}</li>
-    </ul>
+  <ul class="list__option">
+    @if (viewTime && data.duration) {
+      <li>{{ data.duration }}</li>
+    }
+  </ul>
 </div>

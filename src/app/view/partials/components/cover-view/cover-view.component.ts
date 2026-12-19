@@ -1,16 +1,18 @@
-import { Component, Input } from "@angular/core";
-import { PlayerService } from "../../../../core/services/design/player.service";
-import { Song } from "src/app/core/models/song.model";
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { PlayerService } from '../../../../core/services/design/player.service';
+import { Song } from 'src/app/core/models/song.model';
 
 @Component({
-  selector: "app-cover-view",
-  templateUrl: "./cover-view.component.html",
+  selector: 'app-cover-view',
+  templateUrl: './cover-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CoverViewComponent {
   @Input() songs: Song[] = [];
   @Input() isHome: boolean = false;
   // Classes de colonne des cartes (hors accueil) : surchargeable pour une grille plus dense.
-  @Input() colClass = "col-6 col-md-4 col-xl-3";
+  @Input() colClass = 'col-6 col-md-4 col-xl-3';
   @Input() coverLink = false;
   @Input() viewDropdown = true;
   @Input() viewPlayButton = true;

@@ -206,18 +206,10 @@ export class PlayerService {
   }
 
   /**
-   * Set volume slider background gradient
+   * Partie remplie du curseur de volume (couleurs dans scss/framework/_player.scss)
    */
   volumeBackground(): void {
-    const value = parseInt(this.volume.value, 10);
-
-    // Change input background gradient
-    const color = Constant.DARK_MODE ? '255, 255, 255' : Utils.getCSSVarValue('dark-rgb');
-    const gradient = 'linear-gradient(to right, rgb(' +
-    color + ') 0%, rgb(' + color + ') ' + value + '%, rgba(' +
-    color + ', 0.2) ' + value + '%, rgba(' + color + ', 0.2) 100%)';
-
-    this.volume.style.background = gradient;
+    this.volume?.style.setProperty('--level', `${this.volume.value}%`);
   }
 
   /**

@@ -2,7 +2,7 @@
 $legal-primary: $primary;
 $legal-light: if(isDarkMode(), #8f7be4, #6a4fd0);
 $legal-soft: rgba(84, 56, 209, 0.16);
-$legal-muted: rgba(var(--cr-ink-rgb), 0.55);
+$legal-muted: var(--cr-muted);
 $legal-line: 1px solid rgba(var(--cr-ink-rgb), 0.07);
 
 .legal {

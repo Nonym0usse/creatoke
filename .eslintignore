@@ -1,7 +1,0 @@
-dist
-node_modules
-.angular
-coverage
-src/assets
-e2e
-karma.conf.js

@@ -8,7 +8,7 @@ import {
   ElementRef,
   OnDestroy,
   ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { NavigationEnd, Router } from '@angular/router';
@@ -20,23 +20,25 @@ import { ThemeService } from './../../../core/services/design/theme.service';
 
 // Constant classes
 import { Constant } from './../../../core/constants/constant';
-import { Utils } from './../../../core/utils/utils';
-
 
 @Component({
   selector: 'app-player',
   templateUrl: './player.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
-
   // Component attributes
   @HostBinding('id') id = 'player';
   @HostBinding('class') classes = '';
   @HostBinding('attr.' + Constant.PLAYER) attrPlayer = '';
 
-  // Volume HTML element
-  @ViewChild('volume') volume: ElementRef<any> | undefined;
+  // Curseur de volume
+  @ViewChild('volume') volume: ElementRef<HTMLInputElement> | undefined;
+
+  // Volume en %, et dernier volume avant d'avoir coupé le son
+  volumeLevel = 50;
+  private lastVolume = 50;
 
   // Holds song object
   song: any = {};
@@ -56,18 +58,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
   // Player theme subscription
   private playerSubscription: Subscription | undefined;
 
-  // Theme subscription
-  themeSubscription: Subscription | undefined;
-
   constructor(
     private router: Router,
     private ref: ChangeDetectorRef,
     private playerService: PlayerService,
     private themeService: ThemeService
-  ) { }
+  ) {}
 
   ngOnInit(): void {
-    this.routerSubscription = this.router.events?.subscribe(event => {
+    this.routerSubscription = this.router.events?.subscribe((event) => {
       if (event instanceof NavigationEnd && this.playerService.isPlaying) {
         setTimeout(() => {
           this.playerService.buttonAddClass();
@@ -88,17 +87,10 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.playerSubscription = this.themeService.player.subscribe((color) => {
       this.attrPlayer = color;
     });
-
-    this.themeSubscription = this.themeService.themeMode.subscribe((_value) => {
-      setTimeout(() => {
-        this.playerService.volumeBackground();
-      }, 10);
-    });
   }
 
   ngAfterViewInit(): void {
-    const volumeRange = this.volume?.nativeElement.querySelector('input[type="range"]');
-    this.playerService.setupPlayer(volumeRange);
+    this.playerService.setupPlayer(this.volume?.nativeElement);
   }
 
   ngOnDestroy(): void {
@@ -106,18 +98,6 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.songSubscription?.unsubscribe();
     this.playlistSubscription?.unsubscribe();
     this.playerSubscription?.unsubscribe();
-    this.themeSubscription?.unsubscribe();
-  }
-
-  /**
-   * Play song
-   * @param event
-   */
-  play(event: any, id: number): void {
-    const index = this.playerService.getSongIndex(id);
-    if (index > -1) {
-      this.playerService.songPlayPause(event, this.playlist[index]);
-    }
   }
 
   /**
@@ -128,60 +108,23 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Remove song from playlist
-   * @param id
-   */
-  removeSong(id: number): void {
-    this.playerService.removeSong(id);
-  }
-
-  /**
    * Pause and hide player bar
    */
   closePlayer(): void {
     this.playerService.closePlayer();
   }
 
-  /**
-   * Clear playlist
-   */
-  clearPlaylist(): void {
-    this.playerService.emptyPlaylist();
-  }
-
-  /**
-   * Set icon & gradient on volume change
-   * @param event
-   */
-  onVolumeChange(event: any): void {
-    const mute = this.volume?.nativeElement.querySelector('.ri-volume-mute-fill');
-    const down = this.volume?.nativeElement.querySelector('.ri-volume-down-fill');
-    const up = this.volume?.nativeElement.querySelector('.ri-volume-up-fill');
-    const block = 'd-block';
-    const none = 'd-none';
-    const value = parseInt(event.target.value);
-
+  /** Le volume lui-même est réglé par la bibliothèque audio, qui écoute le même curseur */
+  onVolumeChange(): void {
+    this.volumeLevel = Number(this.volume?.nativeElement.value ?? 50);
+    if (this.volumeLevel) this.lastVolume = this.volumeLevel;
     this.playerService.volumeBackground();
-
-    // Change icon volume on input value
-    if (value === 0) {
-      Utils.removeClass(mute, none);
-      Utils.addClass(mute, block);
-      Utils.addClass(down, none);
-      Utils.addClass(up, none);
-
-    } else if (value > 0 && value < 70) {
-      Utils.addClass(mute, none);
-      Utils.removeClass(down, none);
-      Utils.addClass(down, block);
-      Utils.addClass(up, none);
-
-    } else if (value > 70) {
-      Utils.addClass(mute, none);
-      Utils.addClass(down, none);
-      Utils.removeClass(up, none);
-      Utils.addClass(up, block);
-    }
   }
 
+  toggleMute(): void {
+    const slider = this.volume?.nativeElement;
+    if (!slider) return;
+    slider.value = String(this.volumeLevel ? 0 : this.lastVolume);
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 }

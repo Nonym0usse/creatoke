@@ -1,7 +1,7 @@
 // Angular
 import { Injectable } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { CanActivate, CanLoad, Router, Route, UrlSegment } from '@angular/router';
+import { Router, Route, UrlSegment } from '@angular/router';
 
 // Services
 import { AuthenticationService } from './authentication.service';
@@ -10,7 +10,7 @@ import { AuthenticationService } from './authentication.service';
 @Injectable({
     providedIn: 'root'
 })
-export class AuthGuard implements CanActivate, CanLoad {
+export class AuthGuard  {
     constructor(
         private router: Router,
         private authenticationService: AuthenticationService

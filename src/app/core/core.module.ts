@@ -4,22 +4,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 // NPM modules
-import { PerfectScrollbarConfigInterface, PerfectScrollbarModule, PERFECT_SCROLLBAR_CONFIG } from 'ngx-perfect-scrollbar';
-import { SwiperModule } from 'swiper/angular';
-import { NgChartsModule } from 'ng2-charts';
+import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 // Directives
 import { ValidationDirective } from './directives/validation.directive';
 import { TabsDirective } from './directives/tabs.directive';
-
-// Perfect scrollbar global config
-const SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
-  wheelSpeed: 2,
-  suppressScrollX: true,
-  swipeEasing: true,
-  wheelPropagation: false,
-  minScrollbarLength: 40
-};
 
 
 @NgModule({
@@ -28,7 +17,8 @@ const SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     TabsDirective
   ],
   imports: [
-    CommonModule
+    CommonModule,
+    BaseChartDirective
   ],
   exports: [
     // Angular
@@ -36,19 +26,12 @@ const SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     ReactiveFormsModule,
 
     // NPM modules
-    PerfectScrollbarModule,
-    SwiperModule,
-    NgChartsModule,
+    BaseChartDirective,
 
     // Directives
     ValidationDirective,
     TabsDirective
   ],
-  providers: [
-    {
-      provide: PERFECT_SCROLLBAR_CONFIG,
-      useValue: SCROLLBAR_CONFIG
-    }
-  ]
+  providers: [provideCharts(withDefaultRegisterables())]
 })
 export class CoreModule { }

@@ -1,33 +1,179 @@
-<!-- Hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="hero" [style.background-image]="'url(' + picturebackground + ')'"></div>
 
-<!-- Start:: under hero [[ Find at scss/framework/hero.scss ]] -->
 <div class="under-hero container">
-
-  <!-- Start:: section [[ Find at scss/framework/section.scss ]] -->
   <div class="section">
-    <div class="col-xl-12 col-md-12 mx-auto">
-      <table class="table">
-        <thead>
-        <tr>
-          <th scope="col">Pseudo</th>
-          <th scope="col">Commentaire</th>
-          <th scope="col">Nb. étoiles</th>
-          <th scope="col">Supprimer</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr *ngFor="let com of comms">
-          <td>{{com.name}}</td>
-          <td>{{com.comment}}</td>
-          <td> <i class="ri-star-fill" style="color: gold" *ngFor="let i of getStarsArray(com.ratings)"></i></td>
-          <td><button class="btn btn-light-danger" (click)="delete(com.id)">Supprimer</button></td>
-        </tr>
-        <tr *ngIf="!comms.length">
-          <td colspan="4" class="text-center">Aucun commentaire pour le moment.</td>
-        </tr>
-        </tbody>
-      </table>
+    <!-- En-tête : styles partagés scss/framework/_legal.scss -->
+    <div class="legal">
+      <header class="card legal__header">
+        <span class="legal__eyebrow"><i class="ri-chat-3-line"></i> Relations</span>
+        <h1 class="legal__title">Les <span class="text-primary">commentaires</span></h1>
+        <p class="legal__intro">
+          Les avis laissés par les visiteurs sur vos chansons. Ils sont publiés aussitôt sur la
+          fiche de la chanson : supprimez ici ceux qui n'y ont pas leur place.
+        </p>
+      </header>
+    </div>
+
+    @if (rows.length) {
+      <!-- Note moyenne et répartition : chaque ligne filtre la liste -->
+      <section class="card cm-summary" aria-label="Résumé des notes">
+        <div class="cm-average">
+          <strong class="cm-average__value">{{ averageLabel }}</strong>
+          <span class="cm-stars" aria-hidden="true">
+            @for (i of stars; track i) {
+              <i [class]="i <= roundedAverage ? 'ri-star-fill' : 'ri-star-line'"></i>
+            }
+          </span>
+          <span class="cm-average__count"
+            >{{ rows.length }} commentaire{{ rows.length > 1 ? 's' : '' }}</span
+          >
+        </div>
+        <div class="cm-bars" role="group" aria-label="Filtrer par note">
+          @for (bar of bars; track bar.rating) {
+            <button
+              type="button"
+              class="cm-bar"
+              [class.is-on]="ratingFilter === bar.rating"
+              [attr.aria-pressed]="ratingFilter === bar.rating"
+              [attr.aria-label]="
+                bar.rating + (bar.rating > 1 ? ' étoiles : ' : ' étoile : ') + bar.count
+              "
+              [disabled]="!bar.count"
+              (click)="toggleRating(bar.rating)"
+            >
+              <span class="cm-bar__label">{{ bar.rating }} <i class="ri-star-fill"></i></span>
+              <span class="cm-bar__track"><span [style.width.%]="bar.percent"></span></span>
+              <span class="cm-bar__count">{{ bar.count }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Recherche et tri -->
+      <div class="cm-toolbar">
+        <div class="cm-search">
+          <i class="ri-search-line"></i>
+          <input
+            type="search"
+            class="form-control"
+            placeholder="Pseudo, chanson ou mot du commentaire…"
+            [value]="query"
+            (input)="setQuery($any($event.target).value)"
+            aria-label="Rechercher un commentaire"
+          />
+        </div>
+        <select
+          class="form-select cm-sort"
+          aria-label="Trier les commentaires"
+          [value]="sort"
+          (change)="setSort($any($event.target).value)"
+        >
+          <option value="recent">Les plus récents</option>
+          <option value="low">Les moins bien notés</option>
+          <option value="high">Les mieux notés</option>
+        </select>
+      </div>
+
+      @if (ratingFilter || query.trim()) {
+        <p class="cm-result" aria-live="polite">
+          {{ visible.length }} commentaire{{ visible.length > 1 ? 's' : '' }} sur {{ rows.length }}
+          <button type="button" class="cm-reset" (click)="reset()">Tout afficher</button>
+        </p>
+      }
+    }
+
+    <div class="cm-list">
+      @for (row of visible; track row.id) {
+        <article class="card cm-item">
+          @if (row.song; as song) {
+            <a
+              class="cm-item__cover"
+              [routerLink]="['/song', song.category, song.slug]"
+              target="_blank"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              @if (song.image) {
+                <img [src]="song.image" alt="" loading="lazy" />
+              } @else {
+                <i class="ri-music-2-line"></i>
+              }
+            </a>
+          } @else {
+            <span class="cm-item__cover"><i class="ri-music-2-line"></i></span>
+          }
+
+          <div class="cm-item__main">
+            <div class="cm-item__head">
+              <h2 class="cm-item__name">{{ row.name }}</h2>
+              @if (row.rating) {
+                <span class="cm-stars" role="img" [attr.aria-label]="row.rating + ' sur 5'">
+                  @for (i of stars; track i) {
+                    <i [class]="i <= row.rating ? 'ri-star-fill' : 'ri-star-line'"></i>
+                  }
+                </span>
+              }
+              @if (row.dateLabel) {
+                <span class="cm-item__date">{{ row.dateLabel }}</span>
+              }
+            </div>
+            @if (row.text) {
+              <p class="cm-item__text">{{ row.text }}</p>
+            } @else {
+              <p class="cm-item__text cm-item__text--none">Note laissée sans texte.</p>
+            }
+            <div class="cm-item__foot">
+              @if (row.song; as song) {
+                <a [routerLink]="['/song', song.category, song.slug]" target="_blank"
+                  ><i class="ri-disc-line"></i> {{ song.title }}</a
+                >
+              } @else if (songsLoaded) {
+                <span><i class="ri-disc-line"></i> Chanson retirée du site</span>
+              }
+              @if (row.email) {
+                <a [href]="'mailto:' + row.email"><i class="ri-mail-line"></i> {{ row.email }}</a>
+              }
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-icon cm-delete"
+            [disabled]="deleting === row.id"
+            (click)="delete(row)"
+            title="Supprimer le commentaire"
+            [attr.aria-label]="'Supprimer le commentaire de ' + row.name"
+          >
+            <i class="ri-delete-bin-line"></i>
+          </button>
+        </article>
+      }
+
+      @if (loading) {
+        <div class="card cm-state cm-state--loading">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Chargement des
+          commentaires…
+        </div>
+      } @else if (failed) {
+        <div class="card cm-state">
+          <i class="ri-wifi-off-line"></i>
+          <strong>Les commentaires n'ont pas pu être chargés</strong>
+          <span>Vérifiez votre connexion, puis réessayez.</span>
+          <button type="button" class="btn cm-retry" (click)="load(true)">Réessayer</button>
+        </div>
+      } @else if (!rows.length) {
+        <div class="card cm-state">
+          <i class="ri-chat-3-line"></i>
+          <strong>Aucun commentaire pour le moment</strong>
+          <span>Dès qu'un visiteur en laissera un sur une chanson, il apparaîtra ici.</span>
+        </div>
+      } @else if (!visible.length) {
+        <div class="card cm-state">
+          <i class="ri-search-line"></i>
+          <strong>Aucun commentaire ne correspond</strong>
+          <span>Essayez un autre mot ou une autre note.</span>
+        </div>
+      }
     </div>
   </div>
 </div>

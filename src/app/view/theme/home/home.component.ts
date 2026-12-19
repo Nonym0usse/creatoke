@@ -1,12 +1,14 @@
-import { Component, OnInit } from "@angular/core";
-import { DomSanitizer, SafeHtml, Title } from "@angular/platform-browser";
-import { SongService } from "../../../core/services/api/song.service";
-import { CategoryService } from "../../../core/services/api/category.service";
-import { Song } from "src/app/core/models/song.model";
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { DomSanitizer, SafeHtml, Title } from '@angular/platform-browser';
+import { SongService } from '../../../core/services/api/song.service';
+import { CategoryService } from '../../../core/services/api/category.service';
+import { Song } from 'src/app/core/models/song.model';
 
 @Component({
-  selector: "app-home",
-  templateUrl: "./home.component.html",
+  selector: 'app-home',
+  templateUrl: './home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class HomeComponent implements OnInit {
   songsHightlighted: Song[] = [];
@@ -16,7 +18,7 @@ export class HomeComponent implements OnInit {
 
   picturebackground: any;
 
-  text = { id: "", text: "" };
+  text = { id: '', text: '' };
 
   constructor(
     private songService: SongService,
@@ -29,7 +31,7 @@ export class HomeComponent implements OnInit {
     this.getSongs();
     this.getText();
     this.getBackground();
-    this.docTitle.setTitle("Creatoke - Le site de musique pour les artistes");
+    this.docTitle.setTitle('Creatoke - Le site de musique pour les artistes');
   }
 
   getSongs(): void {
@@ -40,16 +42,19 @@ export class HomeComponent implements OnInit {
 
   getText(): void {
     this.textLoading = true;
-    this.categorySerive.getLastText().then((r) => {
-      const item = r.data?.[0];
-      this.text = { id: item?.id ?? "", text: item?.text ?? "" };
+    this.categorySerive
+      .getLastText()
+      .then((r) => {
+        const item = r.data?.[0];
+        this.text = { id: item?.id ?? '', text: item?.text ?? '' };
 
-      this.safeHtmlContent = this.sanitizer.bypassSecurityTrustHtml(this.text.text);
-      this.textLoading = false;
-    }).catch(() => {
-      this.safeHtmlContent = null;
-      this.textLoading = false;
-    });
+        this.safeHtmlContent = this.sanitizer.bypassSecurityTrustHtml(this.text.text);
+        this.textLoading = false;
+      })
+      .catch(() => {
+        this.safeHtmlContent = null;
+        this.textLoading = false;
+      });
   }
 
   getBackground(): void {

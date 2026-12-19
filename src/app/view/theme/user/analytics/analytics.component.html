@@ -9,49 +9,75 @@
         <div class="an-head">
           <div>
             <h1 class="legal__title">Statistiques <span class="text-primary">des ventes</span></h1>
-            <p class="legal__intro">Chiffre d'affaires, chansons les plus vendues et détail de chaque vente, année par
-              année.</p>
+            <p class="legal__intro">
+              Chiffre d'affaires, chansons les plus vendues et détail de chaque vente, année par
+              année.
+            </p>
           </div>
           <label class="an-year">
             <span>Année</span>
-            <select class="form-select" [ngModel]="year" (ngModelChange)="setYear($event)" [ngModelOptions]="{ standalone: true }">
-              <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+            <select
+              class="form-select"
+              [ngModel]="year"
+              (ngModelChange)="setYear($event)"
+              [ngModelOptions]="{ standalone: true }"
+            >
+              @for (y of years; track y) {
+                <option [ngValue]="y">{{ y }}</option>
+              }
             </select>
           </label>
         </div>
       </header>
     </div>
 
-    <div class="an-error card" *ngIf="loadError">
-      <i class="ri-error-warning-line"></i> Les ventes n'ont pas pu être chargées. Rechargez la page.
-    </div>
+    @if (loadError) {
+      <div class="an-error card">
+        <i class="ri-error-warning-line"></i> Les ventes n'ont pas pu être chargées. Rechargez la
+        page.
+      </div>
+    }
 
     <!-- Indicateurs -->
     <div class="an-kpis">
       <div class="card an-kpi an-kpi--main">
         <span class="an-kpi__label">Chiffre d'affaires {{ year }}</span>
         <strong class="an-kpi__value">{{ loading ? '…' : money(revenue) }}</strong>
-        <span class="an-kpi__note" *ngIf="!loading">
-          <ng-container *ngIf="evolution !== null; else noPrev">
-            <i [class]="evolution >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'"></i>
-            {{ evolution >= 0 ? '+' : '' }}{{ evolution }} % par rapport à {{ year - 1 }} ({{ money(previousRevenue) }})
-          </ng-container>
-          <ng-template #noPrev>Aucune vente en {{ year - 1 }} pour comparer</ng-template>
-        </span>
+        @if (!loading) {
+          <span class="an-kpi__note">
+            @if (evolution !== null) {
+              <i [class]="evolution >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'"></i>
+              {{ evolution >= 0 ? '+' : '' }}{{ evolution }} % par rapport à {{ year - 1 }} ({{
+                money(previousRevenue)
+              }})
+            } @else {
+              Aucune vente en {{ year - 1 }} pour comparer
+            }
+          </span>
+        }
       </div>
       <div class="card an-kpi">
         <span class="an-kpi__label"><i class="ri-shopping-bag-3-line"></i> Ventes</span>
         <strong class="an-kpi__value">{{ loading ? '…' : yearSales.length }}</strong>
         <span class="an-kpi__note">licences vendues en {{ year }}</span>
       </div>
-      <div class="card an-kpi" title="Un visiteur compté une fois par jour, sans cookie. Robots et navigateurs des administrateurs exclus.">
-        <span class="an-kpi__label"><i class="ri-user-line"></i> {{ visitsLabel || 'Visites' }}</span>
-        <strong class="an-kpi__value">{{ visits ? visitsValue.toLocaleString('fr-FR') : '—' }}</strong>
+      <div
+        class="card an-kpi"
+        title="Un visiteur compté une fois par jour, sans cookie. Robots et navigateurs des administrateurs exclus."
+      >
+        <span class="an-kpi__label"
+          ><i class="ri-user-line"></i> {{ visitsLabel || 'Visites' }}</span
+        >
+        <strong class="an-kpi__value">{{
+          visits ? visitsValue.toLocaleString('fr-FR') : '—'
+        }}</strong>
         <span class="an-kpi__note">{{ visitsNote || '…' }}</span>
       </div>
       <div class="card an-kpi">
         <span class="an-kpi__label"><i class="ri-trophy-line"></i> Meilleur mois</span>
-        <strong class="an-kpi__value an-kpi__value--text">{{ loading ? '…' : (bestMonth ?? '—') }}</strong>
+        <strong class="an-kpi__value an-kpi__value--text">{{
+          loading ? '…' : (bestMonth ?? '—')
+        }}</strong>
         <span class="an-kpi__note">en chiffre d'affaires</span>
       </div>
     </div>
@@ -59,44 +85,66 @@
     <div class="an-grid">
       <!-- Chiffre d'affaires par mois -->
       <section class="card an-card">
-        <h2 class="an-card__title">Chiffre d'affaires par mois <small>{{ year }}</small></h2>
-        <p class="an-card__hint">Passez la souris sur un mois pour voir le montant, le nombre de ventes et les visites.</p>
+        <h2 class="an-card__title">
+          Chiffre d'affaires par mois <small>{{ year }}</small>
+        </h2>
+        <p class="an-card__hint">
+          Passez la souris sur un mois pour voir le montant, le nombre de ventes et les visites.
+        </p>
         <div class="an-chart">
-          <canvas #monthChart role="img"
-            [attr.aria-label]="'Chiffre d\'affaires par mois en ' + year + ', détail dans le tableau des ventes'"></canvas>
+          <canvas
+            #monthChart
+            role="img"
+            [attr.aria-label]="
+              'Chiffre d\'affaires par mois en ' + year + ', détail dans le tableau des ventes'
+            "
+          ></canvas>
         </div>
       </section>
 
       <!-- Classement des chansons -->
       <section class="card an-card">
-        <h2 class="an-card__title">Chansons les plus vendues <small>{{ year }}</small></h2>
-        <ol class="an-top" *ngIf="topSongs.length; else noTop">
-          <li *ngFor="let song of topSongs; let i = index">
-            <span class="an-top__rank">{{ i + 1 }}</span>
-            <div class="an-top__body">
-              <div class="an-top__line">
-                <strong>{{ song.title }}</strong>
-                <span>{{ money(song.revenue) }}</span>
-              </div>
-              <div class="an-top__bar"><span [style.width.%]="song.share * 100"></span></div>
-              <small>{{ song.count }} vente{{ song.count > 1 ? 's' : '' }}</small>
-            </div>
-          </li>
-        </ol>
-        <ng-template #noTop>
+        <h2 class="an-card__title">
+          Chansons les plus vendues <small>{{ year }}</small>
+        </h2>
+        @if (topSongs.length) {
+          <ol class="an-top">
+            @for (song of topSongs; track song; let i = $index) {
+              <li>
+                <span class="an-top__rank">{{ i + 1 }}</span>
+                <div class="an-top__body">
+                  <div class="an-top__line">
+                    <strong>{{ song.title }}</strong>
+                    <span>{{ money(song.revenue) }}</span>
+                  </div>
+                  <div class="an-top__bar"><span [style.width.%]="song.share * 100"></span></div>
+                  <small>{{ song.count }} vente{{ song.count > 1 ? 's' : '' }}</small>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
           <p class="an-empty"><i class="ri-music-2-line"></i> Aucune vente en {{ year }}.</p>
-        </ng-template>
+        }
       </section>
     </div>
 
     <!-- Détail des ventes -->
     <section class="card an-card an-sales">
       <div class="an-sales__head">
-        <h2 class="an-card__title">Détail des ventes <small>{{ year }}</small></h2>
+        <h2 class="an-card__title">
+          Détail des ventes <small>{{ year }}</small>
+        </h2>
         <div class="an-search">
           <i class="ri-search-line"></i>
-          <input type="search" class="form-control" placeholder="Chanson, client, licence…" [value]="query"
-            (input)="setQuery($any($event.target).value)" aria-label="Rechercher une vente" />
+          <input
+            type="search"
+            class="form-control"
+            placeholder="Chanson, client, licence…"
+            [value]="query"
+            (input)="setQuery($any($event.target).value)"
+            aria-label="Rechercher une vente"
+          />
         </div>
       </div>
       <div class="table-responsive">
@@ -111,33 +159,54 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let sale of tableSales">
-              <td class="an-table__date">{{ sale.date || 'Inconnue' }}</td>
-              <td><strong>{{ sale.titre_chanson || '—' }}</strong></td>
-              <td><span class="an-pill" *ngIf="sale.licence_name; else noLicence">{{ licence(sale) }}</span>
-                <ng-template #noLicence><span class="an-muted">Non précisée</span></ng-template></td>
-              <td>
-                <span class="d-block">{{ sale.nom_client || '—' }}</span>
-                <small class="an-muted">{{ sale.email_client }}</small>
-              </td>
-              <td class="text-end"><strong>{{ money(sale.price) }}</strong></td>
-            </tr>
-            <tr *ngIf="!loading && !tableSales.length">
-              <td colspan="5" class="an-empty">
-                {{ query ? 'Aucune vente ne correspond à « ' + query + ' ».' : 'Aucune vente en ' + year + '.' }}
-              </td>
-            </tr>
+            @for (sale of tableSales; track sale) {
+              <tr>
+                <td class="an-table__date">{{ sale.date || 'Inconnue' }}</td>
+                <td>
+                  <strong>{{ sale.titre_chanson || '—' }}</strong>
+                </td>
+                <td>
+                  @if (sale.licence_name) {
+                    <span class="an-pill">{{ licence(sale) }}</span>
+                  } @else {
+                    <span class="an-muted">Non précisée</span>
+                  }
+                </td>
+                <td>
+                  <span class="d-block">{{ sale.nom_client || '—' }}</span>
+                  <small class="an-muted">{{ sale.email_client }}</small>
+                </td>
+                <td class="text-end">
+                  <strong>{{ money(sale.price) }}</strong>
+                </td>
+              </tr>
+            }
+            @if (!loading && !tableSales.length) {
+              <tr>
+                <td colspan="5" class="an-empty">
+                  {{
+                    query
+                      ? 'Aucune vente ne correspond à « ' + query + ' ».'
+                      : 'Aucune vente en ' + year + '.'
+                  }}
+                </td>
+              </tr>
+            }
           </tbody>
-          <tfoot *ngIf="tableSales.length > 1">
-            <tr>
-              <td colspan="4">Total ({{ tableSales.length }} ventes)</td>
-              <td class="text-end">{{ money(tableTotal) }}</td>
-            </tr>
-          </tfoot>
+          @if (tableSales.length > 1) {
+            <tfoot>
+              <tr>
+                <td colspan="4">Total ({{ tableSales.length }} ventes)</td>
+                <td class="text-end">{{ money(tableTotal) }}</td>
+              </tr>
+            </tfoot>
+          }
         </table>
       </div>
-      <p class="an-card__hint mb-0"><i class="ri-information-line"></i> Une facture PDF est créée et envoyée au client à
-        chaque vente. Le bilan du mois précédent part aussi par e-mail le 1er de chaque mois.</p>
+      <p class="an-card__hint mb-0">
+        <i class="ri-information-line"></i> Une facture PDF est créée et envoyée au client à chaque
+        vente. Le bilan du mois précédent part aussi par e-mail le 1er de chaque mois.
+      </p>
     </section>
   </div>
 </div>

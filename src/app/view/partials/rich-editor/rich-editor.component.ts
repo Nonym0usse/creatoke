@@ -1,5 +1,12 @@
 // Angular
-import { Component, forwardRef, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 // CKEditor 5 n'est chargé (JS et CSS) qu'à l'affichage d'un éditeur, donc
@@ -10,8 +17,21 @@ export type RichEditorPreset = 'simple' | 'complet';
 
 const TOOLBARS: Record<RichEditorPreset, string[]> = {
   simple: ['bold', 'italic', 'underline', '|', 'bulletedList', 'numberedList', '|', 'undo', 'redo'],
-  complet: ['heading', '|', 'bold', 'italic', 'underline', 'link', '|', 'bulletedList', 'numberedList', 'blockQuote',
-    '|', 'undo', 'redo'],
+  complet: [
+    'heading',
+    '|',
+    'bold',
+    'italic',
+    'underline',
+    'link',
+    '|',
+    'bulletedList',
+    'numberedList',
+    'blockQuote',
+    '|',
+    'undo',
+    'redo',
+  ],
 };
 
 let loading: Promise<{ Editor: unknown; plugins: unknown[]; translations: unknown }> | null = null;
@@ -25,8 +45,19 @@ function loadCkeditor() {
   }
   loading ??= import('./ckeditor-bundle').then((ck) => ({
     Editor: ck.ClassicEditor,
-    plugins: [ck.Essentials, ck.Paragraph, ck.Heading, ck.Bold, ck.Italic, ck.Underline, ck.Link, ck.List,
-      ck.BlockQuote, ck.Autoformat, ck.PasteFromOffice],
+    plugins: [
+      ck.Essentials,
+      ck.Paragraph,
+      ck.Heading,
+      ck.Bold,
+      ck.Italic,
+      ck.Underline,
+      ck.Link,
+      ck.List,
+      ck.BlockQuote,
+      ck.Autoformat,
+      ck.PasteFromOffice,
+    ],
     translations: ck.fr,
   }));
   return loading;
@@ -42,7 +73,11 @@ function loadCkeditor() {
   styleUrls: ['./rich-editor.component.scss'],
   // Les styles doivent atteindre le DOM créé par CKEditor.
   encapsulation: ViewEncapsulation.None,
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => RichEditorComponent), multi: true }],
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => RichEditorComponent), multi: true },
+  ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RichEditorComponent implements OnInit, ControlValueAccessor {
   @Input() preset: RichEditorPreset = 'simple';

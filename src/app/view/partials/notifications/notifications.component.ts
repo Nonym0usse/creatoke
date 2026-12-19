@@ -1,17 +1,23 @@
 // Angular
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 
 // Services
-import { ConfirmRequest, NotifyService, Toast, ToastKind } from '../../../core/services/global/notify.service';
+import {
+  ConfirmRequest,
+  NotifyService,
+  Toast,
+  ToastKind,
+} from '../../../core/services/global/notify.service';
 
 /** Affiche les toasts et la fenêtre de confirmation de NotifyService. */
 @Component({
   selector: 'app-notifications',
   templateUrl: './notifications.component.html',
-  styleUrls: ['./notifications.component.scss']
+  styleUrls: ['./notifications.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class NotificationsComponent {
-
   readonly toasts$ = this.notify.toasts$;
   readonly confirm$ = this.notify.confirm$;
 

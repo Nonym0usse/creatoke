@@ -1,16 +1,21 @@
 // Angular
-import {Component, Input, OnInit} from '@angular/core';
-import {FormBuilder, FormControl, FormGroup, Validators} from '@angular/forms';
-import {CommentService} from "../../../core/services/api/comment.service";
-import { NotifyService } from "../../../core/services/global/notify.service";
-
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
+import { CommentService } from '../../../core/services/api/comment.service';
+import { NotifyService } from '../../../core/services/global/notify.service';
 
 @Component({
   selector: 'app-comment',
-  templateUrl: './comment.component.html'
+  templateUrl: './comment.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class CommentComponent implements OnInit {
-
   // Holds id from parent
   @Input() id: number | undefined;
 
@@ -21,10 +26,10 @@ export class CommentComponent implements OnInit {
 
   comments: any = [];
   // Holds form
-  form!: FormGroup;
+  form!: UntypedFormGroup;
 
   constructor(
-    private formBuilder: FormBuilder,
+    private formBuilder: UntypedFormBuilder,
     private commentService: CommentService,
     private notify: NotifyService
   ) {
@@ -32,40 +37,48 @@ export class CommentComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.commentService.listComment(this.data?.id).then((data) => this.comments = data.data);
+    this.commentService.listComment(this.data?.id).then((data) => (this.comments = data.data));
   }
   // Inside your component class
   getStarsArray(ratings: number): number[] {
     return Array.from({ length: ratings }, (_, index) => index + 1);
   }
 
-
   /**
    * Build comment form
    */
   buildForm(): void {
     this.form = this.formBuilder.group({
-      ratings: new FormControl('', [Validators.required]),
-      email: new FormControl('', [Validators.required, Validators.email, Validators.maxLength(40)]),
-      name: new FormControl('', [Validators.required, Validators.maxLength(40)]),
-      comment: new FormControl('', [Validators.required, Validators.maxLength(1000)]),
-      created_at: new FormControl(''),
-      music_id: new FormControl('')
+      ratings: new UntypedFormControl('', [Validators.required]),
+      email: new UntypedFormControl('', [
+        Validators.required,
+        Validators.email,
+        Validators.maxLength(40),
+      ]),
+      name: new UntypedFormControl('', [Validators.required, Validators.maxLength(40)]),
+      comment: new UntypedFormControl('', [Validators.required, Validators.maxLength(1000)]),
+      created_at: new UntypedFormControl(''),
+      music_id: new UntypedFormControl(''),
     });
   }
-  createComment(){
-    this.form.patchValue({created_at: this.getCurrentFormattedDate(), music_id: this.data.id})
-    this.commentService.createComment(this.form.value)
+  createComment() {
+    this.form.patchValue({ created_at: this.getCurrentFormattedDate(), music_id: this.data.id });
+    this.commentService
+      .createComment(this.form.value)
       .then(() => {
         this.notify.success('Merci ! Votre commentaire a été publié.');
         this.form.reset();
         // Recharge la liste pour afficher le nouveau commentaire.
-        return this.commentService.listComment(this.data?.id).then((data) => this.comments = data.data);
+        return this.commentService
+          .listComment(this.data?.id)
+          .then((data) => (this.comments = data.data));
       })
-      .catch(() => this.notify.error('Votre commentaire n\'a pas pu être publié. Merci de réessayer.'));
+      .catch(() =>
+        this.notify.error("Votre commentaire n'a pas pu être publié. Merci de réessayer.")
+      );
   }
 
-   getCurrentFormattedDate() {
+  getCurrentFormattedDate() {
     const now = new Date();
 
     const day = String(now.getDate()).padStart(2, '0');

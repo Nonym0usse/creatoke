@@ -3,7 +3,8 @@ import { Directive, ElementRef, OnInit } from '@angular/core';
 
 
 @Directive({
-  selector: '[appTabs]'
+    selector: '[appTabs]',
+    standalone: false
 })
 export class TabsDirective implements OnInit {
 

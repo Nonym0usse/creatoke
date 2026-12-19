@@ -11,17 +11,24 @@
 //
 // scss-docs-start gray-color-variables
 $white:             #ffffff;
-$gray-100:          if(isDarkMode(), #1d1e22, #F5F7FA);
-$gray-200:          if(isDarkMode(), #202026, #EFF2F5);
-$gray-300:          if(isDarkMode(), #34343e, #E4E6EF);
-$gray-400:          if(isDarkMode(), #474761, #b2b4b8);
-$gray-500:          if(isDarkMode(), #5b5b6a, #8c9095);
-$gray-600:          if(isDarkMode(), #6D6D80, #737578);
-$gray-700:          if(isDarkMode(), #92929F, #57595b);
+$gray-100:          if(isDarkMode(), #1d1e22, #eaecf1);
+$gray-200:          if(isDarkMode(), #202026, #e0e3ea);
+$gray-300:          if(isDarkMode(), #34343e, #d2d6df);
+$gray-400:          if(isDarkMode(), #474761, #a3a7af);
+$gray-500:          if(isDarkMode(), #5b5b6a, #54585f);
+$gray-600:          if(isDarkMode(), #6D6D80, #5a5d62);
+$gray-700:          if(isDarkMode(), #92929F, #484a4d);
 $gray-800:          if(isDarkMode(), #CDCDDE, #323334);
 $gray-900:          if(isDarkMode(), #FFFFFF, #151719);
 $black:             #000000;
 // scss-docs-end gray-color-variables
+
+// Mode clair : pas de blanc pur sur les grandes surfaces, trop éblouissant.
+// Fond gris-bleu doux, cartes un peu plus claires, champs de saisie presque blancs.
+$light-body:        #e4e7ed;
+$light-sidebar:     #dadee6;
+$light-surface:     #f2f4f7;
+$light-field:       #fafbfc;
 
 // scss-docs-start gray-colors-map
 $grays: (
@@ -44,7 +51,7 @@ $blue:      #196eed;
 $indigo:    #7551D8;
 $purple:    #8938d1;
 $pink:      #DD0A85;
-$red:       #E72412;
+$red:       if(isDarkMode(), #E72412, #bd2d20);
 $orange:    #f7591d;
 $yellow:    #f3c848;
 $green:     #178037;
@@ -116,7 +123,7 @@ $component-color-options: (
 // Body
 //
 // Settings for the `<body>` element.
-$body-bg:                   if(isDarkMode(), #131416, $white);
+$body-bg:                   if(isDarkMode(), #131416, $light-body);
 $body-color:                $gray-700;
 $body-text-align:           left;
 
@@ -219,6 +226,10 @@ $input-btn-padding-y-lg:        0.75rem - $input-btn-border-width;
 $input-btn-padding-x-lg:        1.25rem - $input-btn-border-width;
 $input-btn-font-size-lg:        1rem; // 16px
 
+// Valeurs de Bootstrap 5.2 : depuis la 5.3, les tableaux prennent un fond opaque et un texte noir.
+$table-color:                   var(--bs-body-color);
+$table-bg:                      transparent;
+$form-text-color:               $gray-600;
 $input-group-addon-color:       $body-color;
 $input-group-addon-bg:          if(isDarkMode(), $gray-300, $gray-200);
 
@@ -237,7 +248,7 @@ $btn-link-font-size:            0.8125rem; // 13px
 $btn-link-border-height:        0.125rem; // 4px
 $btn-link-padding-bottom:       $btn-link-border-height;
 
-$btn-default-bg:                if(isDarkMode(), $gray-100, $white);
+$btn-default-bg:                if(isDarkMode(), $gray-100, $light-surface);
 $btn-default-box-shadow:        if(isDarkMode(), 0 0.2rem 0.325rem rgba($black, 0.25), 0 0.125rem 0.25rem rgba($black, 0.1));
 $btn-default-hover-box-shadow:  if(isDarkMode(), 0 0.2rem 0.325rem rgba($black, 0.5), 0 0.125rem 0.25rem rgba($black, 0.2));
 
@@ -247,7 +258,7 @@ $btn-icon-child-padding-left:   0.25rem; // 4px
 // Input
 //
 // Bootstrap variables
-$input-bg:                      if(isDarkMode(), $gray-100, $white);
+$input-bg:                      if(isDarkMode(), $gray-100, $light-field);
 $input-color:                   $body-color;
 $input-border-color:            $gray-300;
 
@@ -281,7 +292,7 @@ $form-feedback-font-size:       0.75rem; // 12px
 // Card
 //
 // Bootstrap variables
-$card-bg:                     if(isDarkMode(), $gray-100, $white);
+$card-bg:                     if(isDarkMode(), $gray-100, $light-surface);
 $card-spacer-y:               $spacer;
 $card-spacer-x:               $spacer * 1.5;
 
@@ -315,7 +326,7 @@ $cover-subtitle-font-weight:        if(isDarkMode(), 600, 400);
 //
 // Bootstrap variables
 $dropdown-box-shadow:			if(isDarkMode(), 0px 0px 1.5rem rgba($black, 0.5), 0px 0px 3rem 0px rgba($gray-900, 0.25));
-$dropdown-bg:                   $body-bg;
+$dropdown-bg:                   if(isDarkMode(), $body-bg, $light-surface);
 $dropdown-color:                $gray-700;
 $dropdown-border-width:         0;
 
@@ -413,7 +424,7 @@ $info-list-dot-size:                3px;
 // Modal
 //
 // Bootstrap variables
-$modal-content-bg:                  $body-bg;
+$modal-content-bg:                  if(isDarkMode(), $body-bg, $light-surface);
 $modal-content-border-width:        0;
 
 $modal-header-padding-x:            1.5rem; // 24px
@@ -552,7 +563,7 @@ $line-loader-height:        0.25rem; // 4px
 
 // Sidebar
 //
-$sidebar-bg:                                $gray-100;
+$sidebar-bg:                                if(isDarkMode(), $gray-100, $light-sidebar);
 $sidebar-width:                             17.5rem; // 280px
 $sidebar-padding-x:                         1.5rem; // 24px
 $sidebar-head-padding:                      1.5rem 1rem 3rem;
@@ -598,7 +609,7 @@ $header-container-box-shadow:               if(isDarkMode(), 0px 1px 1rem 0px rg
 
 // Search
 //
-$search-bg:                                 $body-bg;
+$search-bg:                                 if(isDarkMode(), $body-bg, $light-surface);
 $search-color:                              $body-color;
 $search-max-height:                         20rem; // 320px
 $search-margin-top:                         0.5rem; // 8px
@@ -625,7 +636,7 @@ $search-input-padding-right:                2rem; // 32px
 //
 $hero-height:                       16rem; // 256px
 $hero-height-mobile:                11rem; // 176px
-$hero-bg:                           linear-gradient(0deg, rgba($body-bg, 1) 0%, rgba($body-bg, 0.25) 70%);
+$hero-bg:                           linear-gradient(0deg, rgba($body-bg, 1) 0%, rgba($body-bg, if(isDarkMode(), 0.25, 0.5)) 70%);
 
 $main-hero-min-height:              34rem; // 544px
 $main-hero-max-width:               100rem; // 1600px
@@ -655,7 +666,7 @@ $main-section-padding-y-sm:         6rem; // 96px
 $plan-padding:                      2rem 0 2rem 2rem;
 $plan-border-radius:                1rem; // 16px
 
-$plan-info-bg:                      if(isDarkMode(), $gray-300, $white);
+$plan-info-bg:                      if(isDarkMode(), $gray-300, $light-surface);
 $plan-info-spacing:                 1.5rem; // 24px
 $plan-info-spacing-sm:              2rem; // 32px
 $plan-card-border-color:            $gray-300;
@@ -665,35 +676,11 @@ $plan-data-margin-y:                2rem; // 32px
 
 // Player
 //
-$player-color:                      $gray-900;
 $player-padding:                    0 $page-content-padding-x 1rem;
-
-$player-container-bg:               $body-bg;
-$player-container-height:           4.5rem; // 72px
-$player-container-border-radius:    0.5rem; // 8px
-$player-container-box-shadow:       if(isDarkMode(), 0px 1px 1rem 0px rgba($black, 0.5), 0px 1px 2rem 0px rgba($black, 0.3));
-
-$player-progress-bg:                $primary;
-$player-progress-height:            0.125rem; // 2px
-$player-progress-thumb-size:        0.75rem; // 12px
-$player-progress-thumb-bg:          $primary;
-
-$player-btn-active-color:           $primary;
-$player-btn-default-bg:             $primary;
-
-$player-volume-width:               0.25rem; // 4px
-$player-volume-height:              6rem; // 96px
-$player-volume-bg:                  $gray-900;
-$player-volume-border-radius:       1px;
-
-$player-volume-thumb-size:          0.75rem; // 12px
-$player-volume-thumb-bg:            $player-volume-bg;
-$player-volume-thumb-box-shadow:    0 1px 0.125rem 0px rgba($black, 0.5);
-
-$player-volume-dropdown-width:      $player-volume-width + 2.25rem;
-$player-volume-dropdown-height:     $player-volume-height + 2rem;
-
-$player-info-padding-right:         1rem; // 16px
+$player-container-bg:               if(isDarkMode(), #1d1e22, $light-surface);
+$player-container-height:           5.5rem; // 88px
+$player-container-height-sm:        4.5rem; // 72px
+$player-container-box-shadow:       0 0.5rem 2rem rgba($black, if(isDarkMode(), 0.55, 0.22));
 
 
 // Playlist

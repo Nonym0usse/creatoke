@@ -1,16 +1,16 @@
 // Angular
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 // Services
 import { PlayerService } from './../../../../core/services/design/player.service';
 
-
 @Component({
   selector: 'app-list-view',
-  templateUrl: './list-view.component.html'
+  templateUrl: './list-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ListViewComponent {
-
   // Holds data to view
   @Input() data: any;
 
@@ -35,9 +35,7 @@ export class ListViewComponent {
   // Flag to view song duration
   @Input() viewTime: boolean = true;
 
-  constructor(
-    private playerService: PlayerService
-  ) { }
+  constructor(private playerService: PlayerService) {}
 
   /**
    * Play song
@@ -46,5 +44,4 @@ export class ListViewComponent {
   play(event: any): void {
     this.playerService.songPlayPause(event, this.data);
   }
-
 }

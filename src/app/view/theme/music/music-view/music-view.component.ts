@@ -1,14 +1,21 @@
-import { Component, NgZone, OnInit, OnDestroy, OnChanges } from '@angular/core';
-import { SongService } from "../../../../core/services/api/song.service";
-import { ActivatedRoute, Router } from "@angular/router";
-import { PlayerService } from "../../../../core/services/design/player.service";
-import { Subject, Subscription } from "rxjs";
-import { takeUntil } from "rxjs/operators";
-import { LicenceService } from "../../../../core/services/api/licence.service";
-import { ICreateOrderRequest } from "ngx-paypal";
-import { PaypalService } from "../../../../core/services/api/paypal.service";
+import {
+  Component,
+  NgZone,
+  OnInit,
+  OnDestroy,
+  OnChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { SongService } from '../../../../core/services/api/song.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PlayerService } from '../../../../core/services/design/player.service';
+import { Subject, Subscription } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+import { LicenceService } from '../../../../core/services/api/licence.service';
+import { ICreateOrderRequest } from 'ngx-paypal';
+import { PaypalService } from '../../../../core/services/api/paypal.service';
 import { DomSanitizer, SafeResourceUrl, SafeUrl, Title } from '@angular/platform-browser';
-import { CategoryService } from "../../../../core/services/api/category.service";
+import { CategoryService } from '../../../../core/services/api/category.service';
 import { Song } from 'src/app/core/models/song.model';
 import { SectionService } from 'src/app/core/services/api/section.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
@@ -27,11 +34,11 @@ declare global {
 @Component({
   selector: 'app-music-view',
   templateUrl: './music-view.component.html',
-  styleUrls: ['./music-view.component.scss']
+  styleUrls: ['./music-view.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-
 export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
-
   // Holds song data
   song: Song = {} as Song;
   licences: any = [];
@@ -42,7 +49,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   showLyrics: boolean = false;
   isPlaying: boolean = false;
   audioElement: any;
-  categoryName: string = "";
+  categoryName: string = '';
   trustedDashboardUrl: SafeUrl | undefined;
   // Holds router subscription
   routerSubscription: Subscription | undefined;
@@ -60,7 +67,6 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   categoryLabel = '';
   // Offres affichées : la chanson ou sa version créatoké.
   purchaseTab: 'song' | 'creatoke' = 'song';
-
 
   private destroy$ = new Subject<void>();
   private promoTriggeredForUrl = new Set<string>();
@@ -83,8 +89,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     private seo: SeoService,
     private authenticationService: AuthenticationService,
     private zone: NgZone
-  ) {
-  }
+  ) {}
 
   // Paiement encaissé mais lien de téléchargement absent : le message reste affiché.
   private notifyPaidButNoDownload(): void {
@@ -96,10 +101,15 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   ngOnInit(): void {
     // Rubriques relues dans l'API : libellés mis à jour dès qu'elles arrivent.
-    this.sectionService.sections$.pipe(takeUntil(this.destroy$)).subscribe(() => this.applySection());
-    this.authenticationService.isAuthenticated().pipe(takeUntil(this.destroy$)).subscribe(isAuth => this.isAdmin = isAuth);
-    this.routerSubscription = this.activatedRoute.paramMap.subscribe(pm => {
-      const slug = pm.get("slug") || "";
+    this.sectionService.sections$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applySection());
+    this.authenticationService
+      .isAuthenticated()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((isAuth) => (this.isAdmin = isAuth));
+    this.routerSubscription = this.activatedRoute.paramMap.subscribe((pm) => {
+      const slug = pm.get('slug') || '';
       this.getSongs(slug);
     });
     // 1er chargement
@@ -107,10 +117,10 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.getBackground();
   }
 
-
   /** La chanson de la fiche est en cours d'écoute (lecteur du site ou version créatoké) */
   private get isListening(): boolean {
-    const inPlayer = this.playerService.isPlaying && this.playerService.activeSong?.id === this.song?.id;
+    const inPlayer =
+      this.playerService.isPlaying && this.playerService.activeSong?.id === this.song?.id;
     const creatoke = this.audioElement && !this.audioElement.paused && !this.audioElement.ended;
     return Boolean(inPlayer || creatoke);
   }
@@ -123,7 +133,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   // Compte les secondes réellement écoutées (les pauses ne comptent pas), puis ouvre Calendly
   private openCalendlyAfterListening(title?: string) {
     this.stopListenTimer();
-    if (this.activatedRoute.snapshot.queryParamMap.get("promote") !== "1") return;
+    if (this.activatedRoute.snapshot.queryParamMap.get('promote') !== '1') return;
     let seconds = 0;
     this.zone.runOutsideAngular(() => {
       this.listenTimer = setInterval(() => {
@@ -135,19 +145,19 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private checkPromoteAndOpenCalendly(title?: string) {
-    const promote = this.activatedRoute.snapshot.queryParamMap.get("promote") === "1";
+    const promote = this.activatedRoute.snapshot.queryParamMap.get('promote') === '1';
     if (!promote) return;
 
-    const songTitle = (title ?? this.song?.title ?? "").trim();
+    const songTitle = (title ?? this.song?.title ?? '').trim();
     if (!songTitle) return;
 
-    const pathOnly = this.router.url.split("?")[0];
+    const pathOnly = this.router.url.split('?')[0];
     const key = `${pathOnly}::promote`;
     if (this.promoTriggeredForUrl.has(key)) return;
     this.promoTriggeredForUrl.add(key);
 
     setTimeout(() => {
-      const base = "https://calendly.com/contact-creatoke/creatoke";
+      const base = 'https://calendly.com/contact-creatoke/creatoke';
       const url =
         `${base}` +
         `?a1=${encodeURIComponent(songTitle)}` +
@@ -158,14 +168,16 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       this.router.navigate([], {
         relativeTo: this.activatedRoute,
         queryParams: { promote: null },
-        queryParamsHandling: "merge",
+        queryParamsHandling: 'merge',
         replaceUrl: true,
       });
     }, 0);
   }
 
   async getBackground() {
-    this.categoryService.getBackgroundImg().then(r => { this.picturebackground = r.data[0]?.picture });
+    this.categoryService.getBackgroundImg().then((r) => {
+      this.picturebackground = r.data[0]?.picture;
+    });
   }
 
   sanitizeHtml(song) {
@@ -187,18 +199,58 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Offres (hors licence pro) de l'onglet actif. `free` = fichier téléchargé quand le prix vaut 0.
-  get plans(): { key: string; title: string; format: string; price: unknown; feature: string; free: unknown }[] {
+  get plans(): {
+    key: string;
+    title: string;
+    format: string;
+    price: unknown;
+    feature: string;
+    free: unknown;
+  }[] {
     const s = this.song;
-    const all = this.purchaseTab === 'creatoke'
-      ? [
-        { key: 'price_base_creatoke', title: 'Licence de base créatoké', format: 'MP3', price: s?.price_base_creatoke, feature: 'basic', free: s?.creatoke_mp3, on: s?.isLicenceBaseCreatoke },
-        { key: 'price_premium_creatoke', title: 'Licence premium créatoké', format: 'WAV', price: s?.price_premium_creatoke, feature: 'base_plus', free: s?.creatoke_wav, on: s?.isPremiumCreatoke },
-      ]
-      : [
-        { key: 'price_base', title: 'Licence de base', format: 'MP3', price: s?.price_base, feature: 'basic', free: s?.chanson_mp3, on: s?.isLicenceBase },
-        { key: 'price_premium', title: 'Licence premium', format: 'WAV', price: s?.price_premium, feature: 'base_plus', free: s?.chanson_wav, on: s?.isPremium },
-      ];
-    return all.filter(p => p.on === 'oui');
+    const all =
+      this.purchaseTab === 'creatoke'
+        ? [
+            {
+              key: 'price_base_creatoke',
+              title: 'Licence de base créatoké',
+              format: 'MP3',
+              price: s?.price_base_creatoke,
+              feature: 'basic',
+              free: s?.creatoke_mp3,
+              on: s?.isLicenceBaseCreatoke,
+            },
+            {
+              key: 'price_premium_creatoke',
+              title: 'Licence premium créatoké',
+              format: 'WAV',
+              price: s?.price_premium_creatoke,
+              feature: 'base_plus',
+              free: s?.creatoke_wav,
+              on: s?.isPremiumCreatoke,
+            },
+          ]
+        : [
+            {
+              key: 'price_base',
+              title: 'Licence de base',
+              format: 'MP3',
+              price: s?.price_base,
+              feature: 'basic',
+              free: s?.chanson_mp3,
+              on: s?.isLicenceBase,
+            },
+            {
+              key: 'price_premium',
+              title: 'Licence premium',
+              format: 'WAV',
+              price: s?.price_premium,
+              feature: 'base_plus',
+              free: s?.chanson_wav,
+              on: s?.isPremium,
+            },
+          ];
+    return all.filter((p) => p.on === 'oui');
   }
 
   // Prix absent (NULL en base) : « — » plutôt que « null€ ».
@@ -246,22 +298,24 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       licence: premium ? 'Licence premium' : 'Licence de base',
       version: String(licence_name).endsWith('_creatoke') ? 'Version créatoké' : 'La chanson',
       format: premium ? 'WAV' : 'MP3',
-      price: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(price) || 0),
+      price: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(
+        Number(price) || 0
+      ),
     };
 
-    let songUrlDownload = "";
+    let songUrlDownload = '';
     switch (licence_name) {
-      case "price_base":
-        songUrlDownload = String(this.song.chanson_mp3 ?? '')
+      case 'price_base':
+        songUrlDownload = String(this.song.chanson_mp3 ?? '');
         break;
-      case "price_premium":
-        songUrlDownload = String(this.song.chanson_wav ?? '')
+      case 'price_premium':
+        songUrlDownload = String(this.song.chanson_wav ?? '');
         break;
-      case "price_base_creatoke":
-        songUrlDownload = String(this.song.creatoke_mp3 ?? '')
+      case 'price_base_creatoke':
+        songUrlDownload = String(this.song.creatoke_mp3 ?? '');
         break;
-      case "price_premium_creatoke":
-        songUrlDownload = String(this.song.creatoke_wav ?? '')
+      case 'price_premium_creatoke':
+        songUrlDownload = String(this.song.creatoke_wav ?? '');
         break;
     }
 
@@ -277,55 +331,70 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       id_song: this.song.id,
       licence_name: licence_name,
       songUrlDownload: songUrlDownload,
-      date: this.getCurrentFormattedDate()
-    }
+      date: this.getCurrentFormattedDate(),
+    };
 
     this.payPalConfig = {
-      currency: "EUR",
-      clientId: "AUmNR3MJCKhVgZvF9z2DByyfihtVVL0M9CB6FERS_LsEAKoTZXt4ctdT30PJIDn3o5x6SYQLe3mGFV_X",
-      createOrderOnClient: (_data) => <ICreateOrderRequest>{
-        intent: 'CAPTURE',
-        purchase_units: [{
-          amount: {
-            currency_code: 'EUR',
-            value: price.toString(),
-            breakdown: {
-              item_total: {
+      currency: 'EUR',
+      clientId: 'AUmNR3MJCKhVgZvF9z2DByyfihtVVL0M9CB6FERS_LsEAKoTZXt4ctdT30PJIDn3o5x6SYQLe3mGFV_X',
+      createOrderOnClient: (_data) =>
+        <ICreateOrderRequest>{
+          intent: 'CAPTURE',
+          purchase_units: [
+            {
+              amount: {
                 currency_code: 'EUR',
-                value: price.toString()
-              }
-            }
-          },
-          items: [{
-            name: title,
-            quantity: '1',
-            category: 'DIGITAL_GOODS',
-            unit_amount: {
-              currency_code: 'EUR',
-              value: price.toString(),
+                value: price.toString(),
+                breakdown: {
+                  item_total: {
+                    currency_code: 'EUR',
+                    value: price.toString(),
+                  },
+                },
+              },
+              items: [
+                {
+                  name: title,
+                  quantity: '1',
+                  category: 'DIGITAL_GOODS',
+                  unit_amount: {
+                    currency_code: 'EUR',
+                    value: price.toString(),
+                  },
+                },
+              ],
             },
-          }]
-        }]
-      },
+          ],
+        },
       advanced: {
-        commit: "true"
+        commit: 'true',
       },
       style: {
-        label: "paypal",
-        layout: "vertical"
+        label: 'paypal',
+        layout: 'vertical',
       },
       onApprove: (data, actions) => {
         this.paymentProcessing = true;
-        actions.order.get().then(details => {
+        actions.order.get().then((details) => {
           const payer = details.payer;
           const email = payer.email_address;
           const nomClient = [payer.name?.given_name, payer.name?.surname].filter(Boolean).join(' ');
-          const copyCustomerInfos = { ...formatDataForSelling, email_client: email, nom_client: nomClient }
+          const copyCustomerInfos = {
+            ...formatDataForSelling,
+            email_client: email,
+            nom_client: nomClient,
+          };
 
-          this.paypalService.createSale(copyCustomerInfos)
+          this.paypalService
+            .createSale(copyCustomerInfos)
             .then((response) => {
               if (response.status === 200 && response.data?.songUrlDownload) {
-                this.router.navigate(['/confirm-purchase'], { state: { songUrlDownload: response.data.songUrlDownload, songName: this.song.title } });
+                this.router.navigate(['/confirm-purchase'], {
+                  state: {
+                    songUrlDownload: response.data.songUrlDownload,
+                    songName: this.song.title,
+                  },
+                });
               } else {
                 console.error('songUrlDownload is undefined!');
                 this.notifyPaidButNoDownload();
@@ -347,12 +416,15 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
         // Achat annulé par l'utilisateur.
       },
       onError: () => {
-        this.notify.error("Votre paiement n'a pas abouti et rien n'a été débité. La page va se recharger : vous pourrez réessayer.", { title: 'Paiement interrompu', duration: 6000 });
+        this.notify.error(
+          "Votre paiement n'a pas abouti et rien n'a été débité. La page va se recharger : vous pourrez réessayer.",
+          { title: 'Paiement interrompu', duration: 6000 }
+        );
         setTimeout(() => window.location.reload(), 6000);
       },
       onClick: () => {
         // Clic sur le bouton PayPal.
-      }
+      },
     };
   }
 
@@ -363,7 +435,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   contact() {
-    this.router.navigate(['/contact'])
+    this.router.navigate(['/contact']);
   }
 
   ngOnDestroy(): void {
@@ -404,33 +476,39 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   getSongs(slug: string): void {
     this.pageLoading = true;
     this.loadError = false;
-    this.songService.getSongBySlug(slug).then(response => {
-      this.song = response.data;
-      if (!this.song || Object.keys(this.song).length === 0) {
+    this.songService
+      .getSongBySlug(slug)
+      .then((response) => {
+        this.song = response.data;
+        if (!this.song || Object.keys(this.song).length === 0) {
+          this.loadError = true;
+          this.title.setTitle('Chanson introuvable | Creatoke');
+          this.seo.setDescription();
+          this.seo.noindex();
+          return;
+        }
+        this.applySection();
+        // Chanson non vendue directement (exclusivité) : on ouvre sur les offres créatoké.
+        this.purchaseTab = !this.songForSale && this.hasCreatoke ? 'creatoke' : 'song';
+        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
+          `https://www.youtube.com/embed/${this.song?.youtubeURL}`
+        );
+        this.sanitizeHtml(this.song.spotifyURL);
+        this.audioElement = new Audio(this.song?.creatoke ?? '');
+        this.openCalendlyAfterListening(this.song.title || '');
+        this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
+      })
+      .catch((error) => {
+        console.error('getSongBySlug error:', error);
         this.loadError = true;
-        this.title.setTitle('Chanson introuvable | Creatoke');
-        this.seo.setDescription();
-        this.seo.noindex();
-        return;
-      }
-      this.applySection();
-      // Chanson non vendue directement (exclusivité) : on ouvre sur les offres créatoké.
-      this.purchaseTab = !this.songForSale && this.hasCreatoke ? 'creatoke' : 'song';
-      this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${this.song?.youtubeURL}`);
-      this.sanitizeHtml(this.song.spotifyURL);
-      this.audioElement = new Audio(this.song?.creatoke ?? "");
-      this.openCalendlyAfterListening(this.song.title || "");
-      this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
-    }).catch((error) => {
-      console.error('getSongBySlug error:', error);
-      this.loadError = true;
-    }).finally(() => {
-      this.pageLoading = false;
-    });
+      })
+      .finally(() => {
+        this.pageLoading = false;
+      });
   }
 
   getLicence() {
-    this.licenceService.listLicence().then((data) => this.licences = data.data);
+    this.licenceService.listLicence().then((data) => (this.licences = data.data));
   }
 
   copySongUrl(): void {
@@ -439,7 +517,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
     // API moderne
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(promoteUrl)
+      navigator.clipboard
+        .writeText(promoteUrl)
         .then(() => this.onCopySuccess())
         .catch(() => this.fallbackCopy(promoteUrl));
     } else {
@@ -448,20 +527,20 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private fallbackCopy(text: string) {
-    const textarea = document.createElement("textarea");
+    const textarea = document.createElement('textarea');
     textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
     document.body.appendChild(textarea);
     textarea.select();
-    document.execCommand("copy");
+    document.execCommand('copy');
     document.body.removeChild(textarea);
     this.onCopySuccess();
   }
 
   private onCopySuccess() {
     this.copied = true;
-    setTimeout(() => this.copied = false, 2000);
+    setTimeout(() => (this.copied = false), 2000);
     // Admin : rappel que le lien copié propose la prise de rendez-vous Calendly (?promote=1)
     if (this.isAdmin) {
       const title = (this.song?.title ?? '').trim();
@@ -489,7 +568,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       this.audioElement.pause();
       this.isPlaying = false;
     } else {
-      this.audioElement.play().catch(() => this.isPlaying = false);
+      this.audioElement.play().catch(() => (this.isPlaying = false));
       this.isPlaying = true;
     }
 
@@ -497,6 +576,4 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       this.isPlaying = false;
     };
   }
-
-
 }
