@@ -1,5 +1,5 @@
 // Angular
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnChanges, ChangeDetectionStrategy } from '@angular/core';
 import {
   UntypedFormBuilder,
   UntypedFormControl,
@@ -8,23 +8,46 @@ import {
 } from '@angular/forms';
 import { CommentService } from '../../../core/services/api/comment.service';
 import { NotifyService } from '../../../core/services/global/notify.service';
+import { checkResponse } from '../../../core/utils/check-response';
+import { parseCommentDate } from '../../../core/utils/comment-date';
+
+interface PublicComment {
+  id: string;
+  name: string;
+  initial: string;
+  rating: number;
+  comment: string;
+  time: number;
+  date: string;
+}
+
+// Avis affichés d'abord (« Voir les … avis » montre le reste)
+const FIRST_COMMENTS = 5;
 
 @Component({
   selector: 'app-comment',
   templateUrl: './comment.component.html',
+  styleUrls: ['./comment.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class CommentComponent implements OnInit {
-  // Holds id from parent
-  @Input() id: number | undefined;
-
-  // Holds type for comment like {song, album, artist}
+export class CommentComponent implements OnChanges {
+  // Chanson affichée
   @Input() data: any | undefined;
 
-  @Input() music: string | undefined;
+  readonly stars = [1, 2, 3, 4, 5];
+  readonly labels = ['Décevant', 'Moyen', 'Bien', 'Très bien', 'Excellent'];
 
-  comments: any = [];
+  comments: PublicComment[] = [];
+  average = ''; // « 4,5 », vide sans note
+  shown = FIRST_COMMENTS;
+  loaded = false;
+  loadError = false;
+
+  hovered = 0; // étoile survolée
+  sending = false;
+  private songId = '';
+
   // Holds form
   form!: UntypedFormGroup;
 
@@ -36,12 +59,65 @@ export class CommentComponent implements OnInit {
     this.buildForm();
   }
 
-  ngOnInit(): void {
-    this.commentService.listComment(this.data?.id).then((data) => (this.comments = data.data));
+  ngOnChanges(): void {
+    const id = String(this.data?.id ?? '');
+    if (id === this.songId) return;
+    this.songId = id;
+    this.comments = [];
+    this.average = '';
+    this.shown = FIRST_COMMENTS;
+    this.loaded = false;
+    this.form.reset();
+    if (id) this.load();
   }
-  // Inside your component class
-  getStarsArray(ratings: number): number[] {
-    return Array.from({ length: ratings }, (_, index) => index + 1);
+
+  private async load(): Promise<void> {
+    const id = this.songId;
+    let rows: any[] | null = null;
+    try {
+      rows = checkResponse(await this.commentService.listComment(id)).data ?? [];
+    } catch (e) {
+      console.error(e);
+    }
+    if (id !== this.songId) return; // une autre chanson a été ouverte entre-temps
+    this.loaded = true;
+    this.loadError = !rows;
+    if (!rows) return;
+
+    this.comments = rows
+      .map((c) => {
+        const name = String(c.name ?? '').trim() || 'Anonyme';
+        const time = parseCommentDate(c.created_at);
+        return {
+          id: c.id,
+          name,
+          initial: [...name][0].toUpperCase(),
+          rating: Math.min(5, Math.max(0, Math.round(Number(c.ratings) || 0))),
+          comment: c.comment ?? '',
+          time,
+          date: time
+            ? new Date(time).toLocaleDateString('fr-FR', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })
+            : '',
+        };
+      })
+      .sort((a, b) => b.time - a.time);
+
+    const rated = this.comments.filter((c) => c.rating);
+    this.average = rated.length
+      ? (rated.reduce((sum, c) => sum + c.rating, 0) / rated.length).toLocaleString('fr-FR', {
+          maximumFractionDigits: 1,
+        })
+      : '';
+  }
+
+  /** Erreur à montrer : champ quitté sans être bien rempli, ou envoi tenté */
+  invalid(name: string): boolean {
+    const control = this.form.get(name);
+    return !!control && control.invalid && control.touched;
   }
 
   /**
@@ -61,21 +137,27 @@ export class CommentComponent implements OnInit {
       music_id: new UntypedFormControl(''),
     });
   }
-  createComment() {
+
+  async createComment(): Promise<void> {
+    if (this.sending) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.form.patchValue({ created_at: this.getCurrentFormattedDate(), music_id: this.data.id });
-    this.commentService
-      .createComment(this.form.value)
-      .then(() => {
-        this.notify.success('Merci ! Votre commentaire a été publié.');
-        this.form.reset();
-        // Recharge la liste pour afficher le nouveau commentaire.
-        return this.commentService
-          .listComment(this.data?.id)
-          .then((data) => (this.comments = data.data));
-      })
-      .catch(() =>
-        this.notify.error("Votre commentaire n'a pas pu être publié. Merci de réessayer.")
-      );
+    this.sending = true;
+    try {
+      checkResponse(await this.commentService.createComment(this.form.value));
+      this.notify.success('Merci ! Votre commentaire a été publié.');
+      this.form.reset();
+      await this.load();
+    } catch (e) {
+      console.error(e);
+      // Le texte reste dans le formulaire
+      this.notify.error("Votre commentaire n'a pas pu être publié. Merci de réessayer.");
+    } finally {
+      this.sending = false;
+    }
   }
 
   getCurrentFormattedDate() {

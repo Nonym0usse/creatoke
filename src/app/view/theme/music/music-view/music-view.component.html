@@ -92,19 +92,17 @@
             </button>
             <span>{{ song?.exclu === 'oui' ? 'Écouter le créatoké' : 'Écouter la chanson' }}</span>
           </div>
-          @if (hasCreatoke && song?.exclu === 'non') {
+          @if (hasCreatoke && song?.creatoke && song?.exclu === 'non') {
             <div class="song-player">
               <button
                 type="button"
                 class="btn btn-icon btn-player rounded-pill"
-                (click)="toggleAudio()"
+                (click)="playCreatoke($event)"
+                [attr.data-play-id]="creatokeId"
                 aria-label="Écouter le créatoké"
               >
-                @if (isPlaying) {
-                  <i class="ri-pause-fill icon-pause"></i>
-                } @else {
-                  <i class="ri-play-fill icon-play"></i>
-                }
+                <i class="ri-play-fill icon-play"></i>
+                <i class="ri-pause-fill icon-pause"></i>
               </button>
               <span>Écouter le créatoké</span>
             </div>
@@ -268,6 +266,7 @@
 
   <app-modal
     [(open)]="isModalOpen"
+    (closed)="onCheckoutClosed()"
     [title]="paymentProcessing ? 'Paiement validé' : 'Finaliser votre achat'"
     [showFooter]="false"
     [closeOnBackdrop]="!paymentProcessing"
@@ -277,29 +276,49 @@
     <div class="checkout">
       <!-- Récapitulatif de l'achat -->
       @if (checkout) {
-        <div class="checkout__summary">
+        <div class="checkout__item">
           @if (song?.image) {
-            <img class="checkout__cover" [src]="song?.image" alt="" />
+            <img [src]="song?.image" alt="" />
           }
-          <div class="checkout__item">
+          <div>
             <strong>{{ song?.title }}</strong>
             <span>{{ checkout.licence }}</span>
             <small>{{ checkout.version }} · fichier {{ checkout.format }}</small>
           </div>
-          <div class="checkout__price">{{ checkout.price }}</div>
+        </div>
+        <div class="checkout__total">
+          <span>Total à payer</span>
+          <strong>{{ checkout.price }}</strong>
         </div>
       }
 
       <div [hidden]="paymentProcessing">
-        <p class="checkout__label">Choisissez votre moyen de paiement</p>
-        <!-- Panneau clair : les boutons PayPal s'affichent dans un cadre blanc -->
-        <div class="checkout__paypal">
+        <!-- Panneau clair : PayPal écrit ses textes en foncé -->
+        <div class="checkout__paypal" [attr.aria-busy]="!paypalReady">
+          @if (!paypalReady) {
+            <div class="checkout__loading" aria-hidden="true"><span></span><span></span></div>
+          }
           <ngx-paypal [config]="payPalConfig"></ngx-paypal>
         </div>
+        @if (paypalSlow && !paypalReady) {
+          <p class="checkout__slow" role="status">
+            Le paiement met du temps à s'afficher. Vérifiez votre connexion, désactivez votre
+            bloqueur de publicités si vous en avez un, puis rechargez la page.
+          </p>
+        }
         <ul class="checkout__trust">
-          <li><i class="ri-lock-2-line"></i> Paiement sécurisé par PayPal, avec ou sans compte</li>
-          <li><i class="ri-download-2-line"></i> Téléchargement immédiat après le paiement</li>
-          <li><i class="ri-mail-check-line"></i> Lien et facture envoyés par e-mail</li>
+          <li>
+            <i class="ri-shield-check-line"></i><strong>Paiement sécurisé</strong>
+            <span>avec ou sans compte</span>
+          </li>
+          <li>
+            <i class="ri-download-2-line"></i><strong>Téléchargement</strong>
+            <span>juste après le paiement</span>
+          </li>
+          <li>
+            <i class="ri-mail-check-line"></i><strong>Lien et facture</strong>
+            <span>envoyés par e-mail</span>
+          </li>
         </ul>
       </div>
 

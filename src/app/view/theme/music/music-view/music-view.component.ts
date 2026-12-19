@@ -25,6 +25,9 @@ import { AuthenticationService } from 'src/app/core/services/global/authenticati
 // Lien partagé (?promote=1) : la prise de rendez-vous s'ouvre après 15 secondes d'écoute
 const CALENDLY_AFTER_SECONDS = 15;
 
+// Au-delà, on explique à l'acheteur pourquoi les boutons PayPal peuvent manquer
+const PAYPAL_SLOW_MS = 10_000;
+
 declare global {
   interface Window {
     Calendly?: { initPopupWidget: (opts: { url: string }) => void };
@@ -47,8 +50,6 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   // Holds song data
   songs: any = [];
   showLyrics: boolean = false;
-  isPlaying: boolean = false;
-  audioElement: any;
   categoryName: string = '';
   trustedDashboardUrl: SafeUrl | undefined;
   // Holds router subscription
@@ -58,6 +59,10 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   isModalOpen = false;
   // Récapitulatif affiché dans la fenêtre de paiement
   checkout: { licence: string; version: string; format: string; price: string } | null = null;
+  // Boutons PayPal : affichés, ou toujours absents après quelques secondes
+  paypalReady = false;
+  paypalSlow = false;
+  private paypalTimer: ReturnType<typeof setTimeout> | undefined;
   copied = false;
   pageLoading = true;
   loadError = false;
@@ -117,12 +122,15 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.getBackground();
   }
 
-  /** La chanson de la fiche est en cours d'écoute (lecteur du site ou version créatoké) */
+  /** Dans le lecteur, le créatoké est un titre distinct de la chanson */
+  get creatokeId(): string {
+    return `${this.song?.id}-creatoke`;
+  }
+
+  /** La chanson de la fiche, ou son créatoké, est en cours d'écoute */
   private get isListening(): boolean {
-    const inPlayer =
-      this.playerService.isPlaying && this.playerService.activeSong?.id === this.song?.id;
-    const creatoke = this.audioElement && !this.audioElement.paused && !this.audioElement.ended;
-    return Boolean(inPlayer || creatoke);
+    const id = this.playerService.activeSong?.id;
+    return this.playerService.isPlaying && (id === this.song?.id || id === this.creatokeId);
   }
 
   private stopListenTimer() {
@@ -293,6 +301,9 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
 
   openPaypalModal(price, licence_name, title) {
     this.isModalOpen = true;
+    this.paypalReady = this.paypalSlow = false;
+    clearTimeout(this.paypalTimer);
+    this.paypalTimer = setTimeout(() => (this.paypalSlow = true), PAYPAL_SLOW_MS);
     const premium = String(licence_name).includes('premium');
     this.checkout = {
       licence: premium ? 'Licence premium' : 'Licence de base',
@@ -334,7 +345,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       date: this.getCurrentFormattedDate(),
     };
 
-    this.payPalConfig = {
+    const config = {
       currency: 'EUR',
       clientId: 'AUmNR3MJCKhVgZvF9z2DByyfihtVVL0M9CB6FERS_LsEAKoTZXt4ctdT30PJIDn3o5x6SYQLe3mGFV_X',
       createOrderOnClient: (_data) =>
@@ -372,6 +383,13 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       style: {
         label: 'paypal',
         layout: 'vertical',
+        height: 48,
+        borderRadius: 10,
+      },
+      onInit: () => {
+        if (this.payPalConfig !== config) return;
+        this.paypalReady = true;
+        clearTimeout(this.paypalTimer);
       },
       onApprove: (data, actions) => {
         this.paymentProcessing = true;
@@ -416,6 +434,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
         // Achat annulé par l'utilisateur.
       },
       onError: () => {
+        // Fenêtre fermée entre-temps : aucun paiement en cours à interrompre
+        if (this.payPalConfig !== config) return;
         this.notify.error(
           "Votre paiement n'a pas abouti et rien n'a été débité. La page va se recharger : vous pourrez réessayer.",
           { title: 'Paiement interrompu', duration: 6000 }
@@ -426,12 +446,17 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
         // Clic sur le bouton PayPal.
       },
     };
+    // PayPal cherche son emplacement dans la page : on attend que la fenêtre soit affichée
+    this.payPalConfig = undefined;
+    setTimeout(() => {
+      if (this.isModalOpen) this.payPalConfig = config;
+    });
   }
 
-  closePaypalModal() {
-    // Ne pas fermer pendant la finalisation : l'acheteur a déjà payé.
-    if (this.paymentProcessing) return;
-    this.isModalOpen = false;
+  /** Fenêtre de paiement fermée : on retire les boutons PayPal */
+  onCheckoutClosed() {
+    clearTimeout(this.paypalTimer);
+    this.payPalConfig = undefined;
   }
 
   contact() {
@@ -439,6 +464,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.paypalTimer);
     this.routerSubscription?.unsubscribe();
     this.stopListenTimer();
     this.destroy$.next();
@@ -494,7 +520,6 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
           `https://www.youtube.com/embed/${this.song?.youtubeURL}`
         );
         this.sanitizeHtml(this.song.spotifyURL);
-        this.audioElement = new Audio(this.song?.creatoke ?? '');
         this.openCalendlyAfterListening(this.song.title || '');
         this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
       })
@@ -504,6 +529,8 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
       })
       .finally(() => {
         this.pageLoading = false;
+        // Boutons affichés : pause sur le titre déjà en cours dans le lecteur
+        setTimeout(() => this.playerService.syncButtons());
       });
   }
 
@@ -555,25 +582,24 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
    * @param event
    */
   play(event: any): void {
-    this.playerService.songPlayPause(event, this.song);
+    // Chanson en exclusivité : seul le créatoké est à écouter
+    this.playerService.songPlayPause(event, {
+      ...this.song,
+      url: this.song.url || this.song.creatoke,
+    });
+  }
+
+  playCreatoke(event: any): void {
+    this.playerService.songPlayPause(event, {
+      ...this.song,
+      id: this.creatokeId,
+      title: `${this.song.title} (créatoké)`,
+      url: this.song.creatoke,
+    });
   }
 
   ngOnChanges() {
     // si song change et qu'on charge une nouvelle image => on remet le loader
     this.imgLoading = true;
-  }
-
-  toggleAudio() {
-    if (this.isPlaying) {
-      this.audioElement.pause();
-      this.isPlaying = false;
-    } else {
-      this.audioElement.play().catch(() => (this.isPlaying = false));
-      this.isPlaying = true;
-    }
-
-    this.audioElement.onended = () => {
-      this.isPlaying = false;
-    };
   }
 }

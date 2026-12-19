@@ -5,6 +5,7 @@ import { CategoryService } from '../../../core/services/api/category.service';
 import { SongService } from '../../../core/services/api/song.service';
 import { NotifyService } from '../../../core/services/global/notify.service';
 import { checkResponse } from '../../../core/utils/check-response';
+import { parseCommentDate } from 'src/app/core/utils/comment-date';
 
 interface CommentRow {
   id: string;
@@ -27,12 +28,6 @@ const normalize = (text: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
-
-// Les commentaires sont enregistrés avec une date « 19-12-2026 14:05 »
-const parseDate = (value: string): number => {
-  const m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(value);
-  return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] ?? 0), +(m[5] ?? 0)).getTime() : 0;
-};
 
 // Commentaires des visiteurs (page /comments, administrateurs)
 @Component({
@@ -109,7 +104,7 @@ export class CommentsAdminComponent implements OnInit {
 
   private toRow(c: any): CommentRow {
     const raw = String(c.created_at ?? '');
-    const date = parseDate(raw);
+    const date = parseCommentDate(raw);
     const row: CommentRow = {
       id: String(c.id),
       musicId: String(c.music_id ?? ''),

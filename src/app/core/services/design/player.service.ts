@@ -198,6 +198,14 @@ export class PlayerService {
   }
 
   /**
+   * Boutons de la page : « pause » sur le titre en cours, « lecture » sur les autres
+   */
+  syncButtons(): void {
+    this.buttonRemoveClass();
+    if (this.isPlaying) this.buttonAddClass();
+  }
+
+  /**
    * Change player play/pause button classes
    * @param playing
    */
