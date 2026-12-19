@@ -198,3 +198,7 @@
     #player { padding: 0 0 0.5rem; }
     #player .player-previous { display: none; }
 }
+
+// Le lecteur passait par-dessus les fenêtres (paiement) et pouvait cacher leurs boutons,
+// surtout sur téléphone : il s'efface le temps qu'une fenêtre est ouverte, sans couper le son.
+body:has(app-modal .modal-backdrop) #player { visibility: hidden; }
