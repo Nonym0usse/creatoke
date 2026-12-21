@@ -3,27 +3,55 @@
 //
 
 
-// Search form
+// Search form : champ visible dans la barre (fond et bordure légers, contour violet au clic)
 #search_form {
     position: relative;
-    @include flex-grow;
+    max-width: 40rem;
 
     label {
         margin-bottom: 0;
-        @include absolute(top 50% left 0);
-        transform: translateY(-50%);
+        @include absolute(top 0 bottom 0 left 1rem);
         display: inline-flex;
-        cursor: pointer;
+        align-items: center;
+        font-size: 1.15rem;
+        line-height: 1;
+        color: var(--cr-muted);
+        cursor: text;
+        transition: color 0.15s ease;
     }
+
+    &:focus-within label { color: var(--cr-link); }
 
     // Search input
     #search_input {
-        background-color: transparent;
-        border-color: transparent;
+        height: 2.5rem;
+        padding: 0 1rem 0 2.75rem;
+        font-size: 0.95rem;
+        line-height: 1.5;
         color: inherit;
-        @include placeholder(inherit);
-        padding-left: $search-input-padding-right;
-        box-shadow: none !important;
+        background-color: rgba(var(--cr-ink-rgb), 0.05);
+        border: 1px solid rgba(var(--cr-ink-rgb), 0.12);
+        border-radius: 999px;
+        box-shadow: none;
+        @include placeholder(var(--cr-muted));
+        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+        // Champ vide : la croix d'effacement ne réserve pas de place
+        &:placeholder-shown::-webkit-search-cancel-button { display: none; }
+
+        &:hover { border-color: rgba(var(--cr-ink-rgb), 0.28); }
+
+        &:focus {
+            background-color: transparent;
+            border-color: $primary;
+            box-shadow: 0 0 0 3px rgba($primary, 0.25);
+        }
+    }
+
+    // Mobile : marges réduites pour le texte, et 16px évite le zoom automatique de l'iPhone
+    @include media-breakpoint-down(sm) {
+        label { left: 0.75rem; }
+        #search_input { padding: 0 0.5rem 0 2.2rem; font-size: 1rem; text-overflow: ellipsis; }
     }
 }
 

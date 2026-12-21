@@ -1,11 +1,13 @@
 <!-- Start:: search form [[ Find at scss/framework/search.scss ]] -->
-<form id="search_form" class="me-3">
+<form id="search_form">
   <label for="search_input">
-    <i class="ri-search-2-line"></i>
+    <i class="ri-search-line" aria-hidden="true"></i>
+    <span class="visually-hidden">Rechercher sur le site</span>
   </label>
   <input
-    type="text"
-    placeholder="Rechercher sur le site..."
+    type="search"
+    placeholder="Rechercher sur le site…"
+    autocomplete="off"
     id="search_input"
     class="form-control form-control-sm"
     (input)="onSearchTermChange($event)"
