@@ -19,7 +19,7 @@ import { CategoryService } from '../../../../core/services/api/category.service'
 import { Song } from 'src/app/core/models/song.model';
 import { SectionService } from 'src/app/core/services/api/section.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
-import { SeoService } from 'src/app/core/services/global/seo.service';
+import { SeoService, SITE_URL } from 'src/app/core/services/global/seo.service';
 import { AuthenticationService } from 'src/app/core/services/global/authentication.service';
 
 // Lien partagé (?promote=1) : la prise de rendez-vous s'ouvre après 15 secondes d'écoute
@@ -207,7 +207,11 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Offres (hors licence pro) de l'onglet actif. `free` = fichier téléchargé quand le prix vaut 0.
-  get plans(): {
+  get plans() {
+    return this.plansFor(this.purchaseTab);
+  }
+
+  private plansFor(tab: 'song' | 'creatoke'): {
     key: string;
     title: string;
     format: string;
@@ -217,7 +221,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   }[] {
     const s = this.song;
     const all =
-      this.purchaseTab === 'creatoke'
+      tab === 'creatoke'
         ? [
             {
               key: 'price_base_creatoke',
@@ -282,13 +286,95 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.categoryName = ' ' + (section?.item_label ?? 'la chanson');
     this.categoryLabel = section?.label ?? (this.song.category || '');
 
-    // Description pour les moteurs de recherche : « Titre », artiste, rubrique
-    const songTitle = (this.song.title ?? '').trim();
-    const artist = (this.song.artist ?? '').trim();
+    this.applySeo();
+  }
+
+  /** Ce que Google lit et affiche : titre, description, adresse de référence, données structurées. */
+  private applySeo(): void {
+    const { category, slug } = this.song;
+    const section = this.sectionService.find(category);
+    const title = (this.song.title ?? '').trim();
+    // Saisi « Voix temoin:X », « Voix témoin : X » ou « X »
+    const demoVoice = /^voix\s+t[ée]moin\s*:\s*/i;
+    const artist = (this.song.artist ?? '').trim().replace(demoVoice, 'voix témoin : ');
+    const about = (this.song.description ?? '').replace(/\s+/g, ' ').trim();
+    const path = `/song/${category}/${slug}`;
+
+    // « la chanson à chanter » → « chanson à chanter »
+    const kind = (section?.item_label ?? 'musique').replace(/^(la |le |les |l['’])/i, '');
+    const lyrics = this.lyricsText;
+    this.title.setTitle(`${title} : ${kind}${lyrics ? ' avec paroles' : ''} | Créatoké`);
+
+    // La description de la chanson d'abord ; trop courte, elle est complétée
     const where = this.categoryLabel ? `${this.categoryLabel} sur Créatoké` : 'Sur Créatoké';
     this.seo.setDescription(
-      `${songTitle ? `« ${songTitle} »${artist ? `, ${artist}` : ''} — ` : ''}${where}. ${section?.description ?? ''}`
+      about.length >= 70
+        ? about
+        : `« ${title} »${artist ? `, ${artist}` : ''}. ${about ? `${about} ` : ''}${where}. ${section?.description ?? ''}`
     );
+    this.seo.setCanonical(path);
+
+    const url = SITE_URL + path;
+    const image = this.song.image?.replace(/ /g, '%20') || undefined;
+    const performer = artist.replace(demoVoice, '');
+    const items: object[] = [
+      this.seo.breadcrumb(
+        { name: this.categoryLabel, path: `/song/${category}` },
+        { name: title, path }
+      ),
+      {
+        '@type': 'MusicRecording',
+        '@id': `${url}#musique`,
+        name: title,
+        url,
+        image,
+        description: about || undefined,
+        byArtist: performer ? { '@type': 'Person', name: performer } : undefined,
+        recordingOf: lyrics
+          ? {
+              '@type': 'MusicComposition',
+              name: title,
+              lyrics: { '@type': 'CreativeWork', text: lyrics },
+            }
+          : undefined,
+      },
+    ];
+
+    // Prix affichés sur la page : ceux de la chanson si elle est en vente, et du créatoké
+    const plans = [
+      ...(this.songForSale ? this.plansFor('song') : []),
+      ...(this.hasCreatoke ? this.plansFor('creatoke') : []),
+    ].filter((p) => this.isFree(p.price) || this.isPaid(p.price));
+    if (plans.length) {
+      items.push({
+        '@type': 'Product',
+        name: title,
+        image,
+        description: about || `${title}, ${kind} sur Créatoké`,
+        category: this.categoryLabel,
+        brand: { '@type': 'Brand', name: 'Créatoké' },
+        offers: plans.map((p) => ({
+          '@type': 'Offer',
+          name: `${p.title} (${p.format})`,
+          price: Number(p.price),
+          priceCurrency: 'EUR',
+          availability: 'https://schema.org/InStock',
+          url,
+        })),
+      });
+    }
+    this.seo.setStructuredData(...items);
+  }
+
+  /** Paroles sans mise en forme (saisies dans un éditeur de texte riche). */
+  private get lyricsText(): string {
+    const html = (this.song?.lyrics ?? '').replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, '\n');
+    const text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+    return text
+      .split('\n')
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
   }
 
   getCurrentFormattedDate(): string {
@@ -511,6 +597,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
           this.title.setTitle('Chanson introuvable | Creatoke');
           this.seo.setDescription();
           this.seo.noindex();
+          this.seo.setCanonical();
           return;
         }
         this.applySection();
@@ -521,7 +608,6 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
         );
         this.sanitizeHtml(this.song.spotifyURL);
         this.openCalendlyAfterListening(this.song.title || '');
-        this.title.setTitle(`Créatoke | ${this.song.title || ''}`);
       })
       .catch((error) => {
         console.error('getSongBySlug error:', error);

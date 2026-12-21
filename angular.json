@@ -46,6 +46,9 @@
             "assets": [
               "src/favicon.ico",
               "src/.htaccess",
+              "src/partage.php",
+              "src/sitemap.php",
+              "src/robots.txt",
               "src/app/core/_data",
               "src/assets",
               {

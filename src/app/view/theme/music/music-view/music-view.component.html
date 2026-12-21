@@ -140,8 +140,9 @@
       </div>
     </div>
     <!-- Paroles -->
-    @if (showLyrics && (song?.lyrics ?? '').trim().length > 0) {
-      <div class="card song-lyrics">
+    <!-- Toujours présentes dans la page, même repliées : Google peut ainsi les lire -->
+    @if ((song?.lyrics ?? '').trim().length > 0) {
+      <div class="card song-lyrics" [hidden]="!showLyrics">
         <h2 class="song-section-title"><i class="ri-file-text-line"></i> Paroles</h2>
         <div class="song-lyrics__text" [innerHTML]="song?.lyrics"></div>
       </div>

@@ -20,6 +20,11 @@
   # RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
   # RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
 
+  # Liens partagés : les robots des réseaux sociaux reçoivent le titre et la
+  # pochette de la chanson (partage.php). Les visiteurs ne sont pas concernés.
+  RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Mastodon|Bluesky|Viber|Snapchat|Iframely) [NC]
+  RewriteRule ^song/([^/]+)(?:/([^/]+))?/?$ /partage.php?categorie=$1&slug=$2 [L]
+
   # Handle Angular Routes
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

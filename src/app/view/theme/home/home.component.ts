@@ -3,6 +3,7 @@ import { DomSanitizer, SafeHtml, Title } from '@angular/platform-browser';
 import { SongService } from '../../../core/services/api/song.service';
 import { CategoryService } from '../../../core/services/api/category.service';
 import { Song } from 'src/app/core/models/song.model';
+import { SeoService, SITE_URL } from 'src/app/core/services/global/seo.service';
 
 @Component({
   selector: 'app-home',
@@ -24,7 +25,8 @@ export class HomeComponent implements OnInit {
     private songService: SongService,
     private categorySerive: CategoryService,
     private sanitizer: DomSanitizer,
-    private docTitle: Title
+    private docTitle: Title,
+    private seo: SeoService
   ) {}
 
   ngOnInit(): void {
@@ -32,6 +34,13 @@ export class HomeComponent implements OnInit {
     this.getText();
     this.getBackground();
     this.docTitle.setTitle('Creatoke - Le site de musique pour les artistes');
+    // Nom du site affiché par Google au-dessus des résultats
+    this.seo.setStructuredData({
+      '@type': 'WebSite',
+      name: 'Créatoké',
+      alternateName: 'Creatoke',
+      url: `${SITE_URL}/`,
+    });
   }
 
   getSongs(): void {

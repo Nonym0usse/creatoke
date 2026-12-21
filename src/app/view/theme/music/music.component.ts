@@ -115,6 +115,9 @@ export class MusicComponent implements OnInit, OnDestroy {
       about &&
         `${this.category.label} sur Créatoké : ${about.charAt(0).toLowerCase()}${about.slice(1)}`
     );
+    this.seo.setStructuredData(
+      this.seo.breadcrumb({ name: this.category.label, path: `/song/${this.categoryKey}` })
+    );
     this.otherCategories = this.sections
       .filter((s) => s.slug !== this.categoryKey)
       .map((s) => ({ key: s.slug, label: s.label, icon: s.icon, description: s.description }));
