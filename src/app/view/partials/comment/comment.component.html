@@ -39,7 +39,13 @@
       </div>
     }
 
-    <form class="card co-form" [formGroup]="form" (ngSubmit)="createComment()" novalidate>
+    <form
+      class="card co-form"
+      [formGroup]="form"
+      (focusin)="captcha.load()"
+      (ngSubmit)="createComment()"
+      novalidate
+    >
       <div>
         <h3>Donnez votre avis</h3>
         @if (loadError) {
@@ -124,6 +130,7 @@
       <button type="submit" class="btn btn-primary" [disabled]="sending">
         {{ sending ? 'Publication…' : 'Publier mon avis' }}
       </button>
+      <app-captcha-notice></app-captcha-notice>
     </form>
   </div>
 </section>

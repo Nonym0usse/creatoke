@@ -70,7 +70,7 @@
               <form
                 class="row contact-form"
                 [formGroup]="contactForm"
-                (focusin)="loadCaptcha()"
+                (focusin)="captcha.load()"
                 (ngSubmit)="onSubmit()"
               >
                 <div class="col-12 mb-4">
@@ -137,18 +137,7 @@
                       <i class="ri-send-plane-fill"></i>
                     }
                   </button>
-                  <!-- Mention exigée par Google quand le badge reCAPTCHA est masqué -->
-                  <p class="contact-form__captcha">
-                    Ce formulaire est protégé par reCAPTCHA. Les
-                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
-                      >règles de confidentialité</a
-                    >
-                    et les
-                    <a href="https://policies.google.com/terms" target="_blank" rel="noopener"
-                      >conditions d’utilisation</a
-                    >
-                    de Google s’appliquent.
-                  </p>
+                  <app-captcha-notice class="mt-3"></app-captcha-notice>
                 </div>
               </form>
             }

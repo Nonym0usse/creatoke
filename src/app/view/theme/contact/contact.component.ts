@@ -1,10 +1,9 @@
-import { Component, OnInit, ChangeDetectionStrategy, Injector } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ContactService } from '../../../core/services/api/contact.service';
 import { CategoryService } from '../../../core/services/api/category.service';
 import { Title } from '@angular/platform-browser';
-import { ReCaptchaV3Service } from 'ng-recaptcha';
-import { firstValueFrom, timeout } from 'rxjs';
+import { CaptchaService } from '../../../core/services/global/captcha.service';
 
 @Component({
   selector: 'app-contact',
@@ -25,7 +24,7 @@ export class ContactComponent implements OnInit {
     private contactService: ContactService,
     private categoryService: CategoryService,
     private docTitle: Title,
-    private injector: Injector
+    public captcha: CaptchaService
   ) {
     this.contactForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -46,31 +45,19 @@ export class ContactComponent implements OnInit {
     });
   }
 
-  // Créer le service charge le script de Google : on attend que le visiteur utilise le formulaire.
-  loadCaptcha(): ReCaptchaV3Service {
-    return this.injector.get(ReCaptchaV3Service);
-  }
-
   async onSubmit() {
     if (this.sending) return;
     this.error = '';
     this.sending = true;
     try {
-      // Sans réponse (script bloqué par une extension, réseau coupé), on n'attend pas indéfiniment.
-      const captcha = await firstValueFrom(
-        this.loadCaptcha().execute('contact').pipe(timeout(15_000))
-      ).catch(() => {
-        throw new Error('INVALID_CAPTCHA');
-      });
+      const captcha = await this.captcha.getToken('contact');
       await this.contactService.sendEmail({ ...this.contactForm.value, captcha });
       this.success = 'Merci, votre message a été envoyé.';
       this.contactForm.reset();
-    } catch (err: any) {
-      const code = err?.response?.data?.error ?? err?.message;
-      this.error =
-        code === 'INVALID_CAPTCHA'
-          ? "La vérification anti-spam n'a pas abouti. Réessayez, ou écrivez-nous à contact@creatoke.fr."
-          : "Une erreur s'est produite.";
+    } catch (err) {
+      this.error = this.captcha.isCaptchaError(err)
+        ? "La vérification anti-spam n'a pas abouti. Réessayez, ou écrivez-nous à contact@creatoke.fr."
+        : "Une erreur s'est produite.";
       this.success = '';
     } finally {
       this.sending = false;

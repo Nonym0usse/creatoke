@@ -69,7 +69,7 @@ export class RgpdComponent implements OnInit {
   readonly recipients = [
     { name: 'o2switch', role: 'hébergement du site et des données (France)' },
     { name: 'PayPal', role: 'paiement des licences' },
-    { name: 'Google reCAPTCHA', role: 'protection anti-spam du formulaire de contact' },
+    { name: 'Google reCAPTCHA', role: 'protection anti-spam des formulaires de contact et d’avis' },
     { name: 'Calendly', role: 'prise de rendez-vous, si vous choisissez de réserver un échange' },
   ];
 

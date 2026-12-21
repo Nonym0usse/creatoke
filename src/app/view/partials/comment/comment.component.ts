@@ -7,8 +7,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { CommentService } from '../../../core/services/api/comment.service';
+import { CaptchaService } from '../../../core/services/global/captcha.service';
 import { NotifyService } from '../../../core/services/global/notify.service';
-import { checkResponse } from '../../../core/utils/check-response';
+import { checkResponse, unwrap } from '../../../core/utils/check-response';
 import { parseCommentDate } from '../../../core/utils/comment-date';
 
 interface PublicComment {
@@ -54,7 +55,8 @@ export class CommentComponent implements OnChanges {
   constructor(
     private formBuilder: UntypedFormBuilder,
     private commentService: CommentService,
-    private notify: NotifyService
+    private notify: NotifyService,
+    public captcha: CaptchaService
   ) {
     this.buildForm();
   }
@@ -147,14 +149,19 @@ export class CommentComponent implements OnChanges {
     this.form.patchValue({ created_at: this.getCurrentFormattedDate(), music_id: this.data.id });
     this.sending = true;
     try {
-      checkResponse(await this.commentService.createComment(this.form.value));
+      const captcha = await this.captcha.getToken('comment');
+      await unwrap(this.commentService.createComment({ ...this.form.value, captcha }));
       this.notify.success('Merci ! Votre commentaire a été publié.');
       this.form.reset();
       await this.load();
     } catch (e) {
       console.error(e);
       // Le texte reste dans le formulaire
-      this.notify.error("Votre commentaire n'a pas pu être publié. Merci de réessayer.");
+      this.notify.error(
+        this.captcha.isCaptchaError(e)
+          ? "La vérification anti-spam n'a pas abouti. Merci de réessayer."
+          : "Votre commentaire n'a pas pu être publié. Merci de réessayer."
+      );
     } finally {
       this.sending = false;
     }

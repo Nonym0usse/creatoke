@@ -13,6 +13,7 @@ import { CarouselComponent } from './carousel/carousel.component';
 import { EventViewComponent } from './components/event-view/event-view.component';
 import { CoverViewComponent } from './components/cover-view/cover-view.component';
 import { ListViewComponent } from './components/list-view/list-view.component';
+import { CaptchaNoticeComponent } from './captcha-notice/captcha-notice.component';
 import { CommentComponent } from './comment/comment.component';
 import { NotificationsComponent } from './notifications/notifications.component';
 import { ProgressBarComponent } from './progress-bar/progress-bar.component';
@@ -27,6 +28,7 @@ import { ScrollbarComponent } from './scrollbar/scrollbar.component';
     EventViewComponent,
     CoverViewComponent,
     ListViewComponent,
+    CaptchaNoticeComponent,
     CommentComponent,
     NotificationsComponent,
     ProgressBarComponent,
@@ -49,6 +51,7 @@ import { ScrollbarComponent } from './scrollbar/scrollbar.component';
     EventViewComponent,
     CoverViewComponent,
     ListViewComponent,
+    CaptchaNoticeComponent,
     CommentComponent,
     NotificationsComponent,
     ProgressBarComponent,
