@@ -21,3 +21,6 @@ $mode: default;
 // Import utilities
 @import "assets/scss/utilities/includes";
 
+
+// Badge reCAPTCHA masqué (il passerait sur le lecteur) : la mention est sous le formulaire de contact
+.grecaptcha-badge { visibility: hidden; }

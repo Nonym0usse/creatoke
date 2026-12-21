@@ -17,7 +17,6 @@ import { ConfirmPurchaseComponent } from './confirm/confirm-purchase.component';
 import { ContactComponent } from './contact/contact.component';
 import { ManageComponent } from './music/manage/manage.component';
 import { ModifyComponent } from './music/modify/modify.component';
-import { RecaptchaModule } from "ng-recaptcha";
 import { NgxPayPalModule } from "ngx-paypal";
 import { LicenceComponent } from "./licence/licence.component";
 import { AuthGuard } from "../../core/services/global/auth-guard.service";
@@ -205,7 +204,6 @@ const routes: Routes = [
 
     // Import router module
     RouterModule.forChild(routes),
-    RecaptchaModule,
     NgxPayPalModule,
   ],
   exports: [

@@ -9,7 +9,7 @@ import { PartialsModule } from './view/partials/partials.module';
 
 // Default component
 import { AppComponent } from './app.component';
-import { RECAPTCHA_SETTINGS, RecaptchaModule, RecaptchaSettings } from 'ng-recaptcha';
+import { RECAPTCHA_V3_SITE_KEY, RecaptchaV3Module } from 'ng-recaptcha';
 import { NgxPayPalModule } from 'ngx-paypal';
 import { LicenceComponent } from './view/theme/licence/licence.component';
 import { CommentsAdminComponent } from './view/theme/comments-admin/comments-admin.component';
@@ -32,17 +32,16 @@ import { PublishVideoComponent } from './view/theme/publish-video/publish-video.
     // Angular
     BrowserModule,
     AppRoutingModule,
-    RecaptchaModule,
+    RecaptchaV3Module,
     NgxPayPalModule,
     // Modules
     PartialsModule,
   ],
   providers: [
     {
-      provide: RECAPTCHA_SETTINGS,
-      useValue: {
-        siteKey: '6LfEm00sAAAAANnaXvg8zZXZHjFHeIwd2XiW2sUh',
-      } as RecaptchaSettings,
+      // Clé de site reCAPTCHA v3 (publique) ; la clé secrète est dans le .env de l'API
+      provide: RECAPTCHA_V3_SITE_KEY,
+      useValue: '6LcIUk0uAAAAAM5Uu8PEdwDut2sCIYl-U3J5Kr4_',
     },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
   ],

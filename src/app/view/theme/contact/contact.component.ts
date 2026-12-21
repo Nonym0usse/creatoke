@@ -1,8 +1,10 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, Injector } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ContactService } from '../../../core/services/api/contact.service';
 import { CategoryService } from '../../../core/services/api/category.service';
 import { Title } from '@angular/platform-browser';
+import { ReCaptchaV3Service } from 'ng-recaptcha';
+import { firstValueFrom, timeout } from 'rxjs';
 
 @Component({
   selector: 'app-contact',
@@ -13,7 +15,6 @@ import { Title } from '@angular/platform-browser';
 })
 export class ContactComponent implements OnInit {
   contactForm: UntypedFormGroup;
-  recaptchaResponse: string = '';
   error: string | undefined;
   success: string | undefined;
   sending = false;
@@ -23,7 +24,8 @@ export class ContactComponent implements OnInit {
     private fb: UntypedFormBuilder,
     private contactService: ContactService,
     private categoryService: CategoryService,
-    private docTitle: Title
+    private docTitle: Title,
+    private injector: Injector
   ) {
     this.contactForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -44,28 +46,34 @@ export class ContactComponent implements OnInit {
     });
   }
 
-  onSubmit() {
-    if (this.sending) return;
-    if (this.recaptchaResponse) {
-      this.error = '';
-      this.sending = true;
-      this.contactService
-        .sendEmail(this.contactForm.value)
-        .then(() => {
-          this.success = 'Merci, votre message a été envoyé.';
-          this.contactForm.reset();
-        })
-        .catch(() => {
-          this.error = "Une erreur s'est produite.";
-          this.success = '';
-        })
-        .finally(() => (this.sending = false));
-    } else {
-      this.error = 'Merci de valider le captcha';
-    }
+  // Créer le service charge le script de Google : on attend que le visiteur utilise le formulaire.
+  loadCaptcha(): ReCaptchaV3Service {
+    return this.injector.get(ReCaptchaV3Service);
   }
-  // null quand le captcha expire : il faut alors le revalider
-  resolved(captchaResponse: string | null) {
-    this.recaptchaResponse = captchaResponse ?? '';
+
+  async onSubmit() {
+    if (this.sending) return;
+    this.error = '';
+    this.sending = true;
+    try {
+      // Sans réponse (script bloqué par une extension, réseau coupé), on n'attend pas indéfiniment.
+      const captcha = await firstValueFrom(
+        this.loadCaptcha().execute('contact').pipe(timeout(15_000))
+      ).catch(() => {
+        throw new Error('INVALID_CAPTCHA');
+      });
+      await this.contactService.sendEmail({ ...this.contactForm.value, captcha });
+      this.success = 'Merci, votre message a été envoyé.';
+      this.contactForm.reset();
+    } catch (err: any) {
+      const code = err?.response?.data?.error ?? err?.message;
+      this.error =
+        code === 'INVALID_CAPTCHA'
+          ? "La vérification anti-spam n'a pas abouti. Réessayez, ou écrivez-nous à contact@creatoke.fr."
+          : "Une erreur s'est produite.";
+      this.success = '';
+    } finally {
+      this.sending = false;
+    }
   }
 }

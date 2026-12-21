@@ -67,7 +67,12 @@
             }
 
             @if (!success) {
-              <form class="row contact-form" [formGroup]="contactForm" (ngSubmit)="onSubmit()">
+              <form
+                class="row contact-form"
+                [formGroup]="contactForm"
+                (focusin)="loadCaptcha()"
+                (ngSubmit)="onSubmit()"
+              >
                 <div class="col-12 mb-4">
                   <h2 class="contact-form__title">Votre message</h2>
                 </div>
@@ -120,9 +125,6 @@
                     {{ contactForm.get('message')?.value?.length || 0 }} / 2000
                   </div>
                 </div>
-                <div class="col-12 mb-4 d-flex justify-content-center">
-                  <re-captcha (resolved)="resolved($event)"></re-captcha>
-                </div>
                 @if (error) {
                   <div class="col-12 mb-2">
                     <div class="alert alert-danger">{{ error }}</div>
@@ -135,6 +137,18 @@
                       <i class="ri-send-plane-fill"></i>
                     }
                   </button>
+                  <!-- Mention exigée par Google quand le badge reCAPTCHA est masqué -->
+                  <p class="contact-form__captcha">
+                    Ce formulaire est protégé par reCAPTCHA. Les
+                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
+                      >règles de confidentialité</a
+                    >
+                    et les
+                    <a href="https://policies.google.com/terms" target="_blank" rel="noopener"
+                      >conditions d’utilisation</a
+                    >
+                    de Google s’appliquent.
+                  </p>
                 </div>
               </form>
             }
