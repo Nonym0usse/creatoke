@@ -39,8 +39,7 @@ $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
         box-shadow: 0 1.25rem 2.5rem rgba(0, 0, 0, 0.45);
         border-radius: 1rem;
 
-        // Le thème réduit les pochettes à 60 % sous 480 px (.cover .cover__image img) :
-        // ici on garde un carré plein, d'où le sélecteur plus spécifique.
+        // Carré plein, quelle que soit la forme de l'image d'origine
         &.cover .cover__image img {
             width: 100%;
             height: auto;
@@ -309,11 +308,98 @@ $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
     &--pro { background-image: linear-gradient(160deg, rgba(84, 56, 209, 0.14), transparent 55%); }
 }
 
-// Grille d'une catégorie : le thème réduit les pochettes à 60 % sous 480 px,
-// ce qui laisse des vignettes minuscules en grille à deux colonnes.
+// Grille d'une catégorie : vignettes carrées
 .category-grid .cover .cover__image img {
     width: 100%;
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
+}
+
+// Interprète sous le titre : sur téléphone seulement (ailleurs, il est dans .song-meta)
+.song-card__artist { display: none; }
+
+// Téléphone : pochette et titre côte à côte, écoute visible sans défiler,
+// boutons alignés, description en dernier
+@include media-breakpoint-down(sm) {
+    .song-card {
+        grid-template-columns: 7.5rem minmax(0, 1fr);
+        gap: 1.1rem 1rem;
+        padding: 1rem;
+
+        &__cover { max-width: none; box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.35); }
+
+        // Les blocs de la fiche se placent directement dans la grille de la carte
+        &__body { display: contents; }
+        &__body > * { grid-column: 1 / -1; margin: 0; }
+        &__intro { grid-column: 2; align-self: center; min-width: 0; }
+
+        &__title { margin: 0.6rem 0 0; font-size: 1.3rem; line-height: 1.25; }
+
+        &__artist {
+            display: block;
+            margin: 0.3rem 0 0;
+            color: rgba(var(--cr-ink-rgb), 0.75);
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .song-tag { padding: 0.2rem 0.65rem; font-size: 0.75rem; }
+
+    .song-players { gap: 0.6rem; }
+    .song-player { width: 100%; position: relative; }
+    // Toute la ligne lance la lecture, pas seulement le rond
+    .song-player .btn-player::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+
+    .song-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+
+        .song-btn-ghost { padding: 0.7rem 0.75rem; white-space: nowrap; }
+        .song-btn-ghost[hidden] { display: none; }
+    }
+
+    .song-meta {
+        display: block;
+        order: 1;
+        padding-top: 1rem;
+        border-top: $song-line;
+
+        dd { margin: 0.35rem 0 0; font-weight: 400; line-height: 1.6; }
+        .song-meta__artist { display: none; }
+    }
+
+    .song-lyrics { padding: 1.25rem 1rem; }
+    .song-embed { padding: 1rem; }
+
+    .song-buy {
+        margin: 2rem 0;
+        &__head h2 { font-size: 1.5rem; }
+    }
+
+    .song-switch {
+        display: flex;
+        width: 100%;
+        button { flex: 1; padding: 0.65rem 0.75rem; }
+    }
+
+    // Offre : format et nom à gauche, prix à droite
+    .song-plan {
+        padding: 1.1rem;
+
+        &__head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: 1rem;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+            h3 { grid-column: 1; margin: 0.45rem 0 0; }
+        }
+
+        &__format { justify-self: start; }
+        &__price { grid-area: 1 / 2 / span 2; font-size: 1.5rem; }
+        &__features { margin-bottom: 1.1rem; }
+        .btn { padding-block: 0.75rem; }
+    }
 }

@@ -43,23 +43,26 @@
         </div>
       </div>
       <div class="song-card__body">
-        <div class="song-tags">
-          @if (categoryLabel) {
-            <span class="song-tag"><i class="ri-music-2-line"></i>{{ categoryLabel }}</span>
-          }
-          @if (song?.exclu === 'oui') {
-            <span class="song-tag song-tag--accent">
-              <i class="ri-vip-crown-line"></i>Exclusivité plateforme
-            </span>
-          }
-          @if (song?.ratings) {
-            <span class="song-tag"><i class="ri-star-fill"></i>{{ song?.ratings }}</span>
-          }
+        <div class="song-card__intro">
+          <div class="song-tags">
+            @if (categoryLabel) {
+              <span class="song-tag"><i class="ri-music-2-line"></i>{{ categoryLabel }}</span>
+            }
+            @if (song?.exclu === 'oui') {
+              <span class="song-tag song-tag--accent">
+                <i class="ri-vip-crown-line"></i>Exclusivité plateforme
+              </span>
+            }
+            @if (song?.ratings) {
+              <span class="song-tag"><i class="ri-star-fill"></i>{{ song?.ratings }}</span>
+            }
+          </div>
+          <h1 class="song-card__title">{{ song?.title }}</h1>
+          <p class="song-card__artist">{{ song?.artist }}</p>
         </div>
-        <h1 class="song-card__title">{{ song?.title }}</h1>
         <dl class="song-meta">
-          <dt><i class="ri-mic-line"></i> Interprète</dt>
-          <dd>{{ song?.artist }}</dd>
+          <dt class="song-meta__artist"><i class="ri-mic-line"></i> Interprète</dt>
+          <dd class="song-meta__artist">{{ song?.artist }}</dd>
           <dt><i class="ri-file-text-line"></i> Description</dt>
           <dd>{{ song?.description }}</dd>
         </dl>
@@ -119,11 +122,19 @@
             [hidden]="!song?.lyrics"
           >
             <i class="ri-file-text-line"></i>
-            {{ showLyrics ? 'Cacher les paroles' : 'Voir les paroles' }}
+            @if (showLyrics) {
+              <span>Cacher<span class="d-none d-sm-inline"> les paroles</span></span>
+            } @else {
+              Voir les paroles
+            }
           </button>
           <button class="btn song-btn-ghost" type="button" (click)="copySongUrl()">
             <i [class]="copied ? 'ri-check-line' : 'ri-share-line'"></i>
-            {{ copied ? 'Lien copié' : 'Partager la chanson' }}
+            @if (copied) {
+              Lien copié
+            } @else {
+              <span>Partager<span class="d-none d-sm-inline"> la chanson</span></span>
+            }
           </button>
         </div>
       </div>

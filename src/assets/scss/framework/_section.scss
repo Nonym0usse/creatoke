@@ -20,6 +20,14 @@
         font-size: $section-subtitle-font-size;
         color: $section-subtitle-color;
     }
+
+    // Telephone : sections plus rapprochees, surtitre lisible sur la photo du bandeau
+    @include media-breakpoint-down(sm) {
+        margin-bottom: 2.25rem;
+
+        .section__head { margin-bottom: 1.1rem; }
+        .section__subtitle { color: rgba(var(--cr-ink-rgb), 0.75); }
+    }
 }
 
 
@@ -31,5 +39,19 @@
     // Bootstrap mixin
     @include media-breakpoint-up(sm) {
         @include padding-y($main-section-padding-y-sm);
+    }
+}
+// Accueil : texte de présentation (saisi dans l'administration)
+.home-about {
+    padding-bottom: 3rem;
+
+    @include media-breakpoint-down(sm) {
+        padding-bottom: 1rem;
+        line-height: 1.65;
+        color: rgba(var(--cr-ink-rgb), 0.78);
+
+        h1, h2, h3 { font-size: 1.3rem; line-height: 1.3; margin-bottom: 0.9rem; }
+        ul, ol { padding-left: 1.15rem; }
+        li { margin-bottom: 0.5rem; }
     }
 }

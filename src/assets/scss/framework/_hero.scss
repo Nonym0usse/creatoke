@@ -36,6 +36,14 @@
     min-height: 20rem;
 }
 
+// Telephone : une page qui commence par une carte remonte juste sous la barre de recherche
+@include media-breakpoint-down(sm) {
+    .song-hero + .under-hero,
+    .under-hero:has(.legal__header) {
+        margin-top: calc(-1 * ($hero-height-mobile - 5.75rem));
+    }
+}
+
 
 // Landing page hero styles
 .main-hero {

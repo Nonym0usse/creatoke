@@ -112,7 +112,8 @@ export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
         mobile = 1;
       } else if (this.slides >= 5) {
         tablet = 3;
-        mobile = 2;
+        // La troisième vignette dépasse : on voit que la liste se fait glisser
+        mobile = 2.25;
       }
     }
 
@@ -120,18 +121,22 @@ export class CarouselComponent implements OnInit, AfterViewInit, OnDestroy {
     this.options = {
       speed: this.speed,
       slidesPerView: mobile,
-      slidesPerGroup: mobile,
+      slidesPerGroup: Math.floor(mobile),
       spaceBetween: mobileSpace,
+      // Marge après la dernière vignette, la liste allant jusqu'au bord de l'écran
+      slidesOffsetAfter: 12,
 
       breakpoints: {
         576: {
           slidesPerView: tablet,
           slidesPerGroup: tablet,
+          slidesOffsetAfter: 0,
         },
         1200: {
           slidesPerView: this.slides,
           slidesPerGroup: this.slides,
           spaceBetween: desktopSpace,
+          slidesOffsetAfter: 0,
         },
       },
     };

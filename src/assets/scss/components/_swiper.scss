@@ -84,5 +84,8 @@
         @include swiper-button {
             display: none;
         }
+
+        // La liste glisse jusqu'au bord droit de l'ecran
+        .swiper { margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem)); }
     }
 }
