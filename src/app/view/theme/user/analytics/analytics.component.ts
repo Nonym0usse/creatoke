@@ -19,7 +19,7 @@ import { Chart, registerables } from 'chart.js';
 import { ThemeService } from '../../../../core/services/design/theme.service';
 import { PaypalService } from '../../../../core/services/api/paypal.service';
 import { CategoryService } from '../../../../core/services/api/category.service';
-import { VisitService } from '../../../../core/services/global/visit.service';
+import { SongPlays, VisitService } from '../../../../core/services/global/visit.service';
 
 interface Sale {
   date: string; // jj/mm/aaaa
@@ -38,6 +38,21 @@ interface TopSong {
   revenue: number;
   share: number;
 }
+
+interface PlayRow {
+  song: SongPlays;
+  plays: number;
+  creatoke: number;
+  sales: number;
+  share: number;
+  /** Très écoutée mais absente des coups de cœur de l'accueil */
+  suggested: boolean;
+}
+
+// Classement affiché avant « Voir toutes les chansons »
+const PLAYS_SHOWN = 8;
+// À partir de combien d'écoutes une chanson peut être conseillée pour l'accueil
+const PLAYS_TO_SUGGEST = 5;
 
 const MONTHS = [
   'Janv.',
@@ -118,6 +133,17 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
   visitsValue = 0;
   visitsNote = '';
 
+  // Écoutes par chanson (compteur sans cookie) : null = indisponible
+  private plays: SongPlays[] | null = null;
+  playsState: 'loading' | 'ready' | 'error' = 'loading';
+  playsPeriod: 'month' | 'year' = 'month';
+  playRows: PlayRow[] = [];
+  playsTotal = 0;
+  playsAll = false;
+  readonly playsShown = PLAYS_SHOWN;
+  readonly currentYear = new Date().getFullYear();
+  readonly currentMonth = MONTHS_LONG[new Date().getMonth()];
+
   private chart?: Chart;
   private themeSubscription?: Subscription;
   private viewReady = false;
@@ -157,6 +183,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
         setTimeout(() => this.renderChart());
       });
     this.loadVisits();
+    this.loadPlays();
     // Couleurs du graphique : redessiné au changement de thème
     this.themeSubscription = this.themeService.lightMode.subscribe(() =>
       setTimeout(() => this.renderChart())
@@ -177,6 +204,64 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.compute();
     this.renderChart();
     this.loadVisits();
+    this.loadPlays();
+  }
+
+  private loadPlays() {
+    const year = this.year;
+    this.playsState = 'loading';
+    this.playRows = [];
+    this.visitService
+      .getPlays(year)
+      .then((res) => {
+        if (year !== this.year) return;
+        this.plays = res.data.songs;
+        this.playsState = 'ready';
+        this.computePlays();
+      })
+      .catch(() => {
+        if (year !== this.year) return;
+        this.plays = null;
+        this.playsState = 'error';
+      });
+  }
+
+  setPlaysPeriod(period: 'month' | 'year') {
+    this.playsPeriod = period;
+    this.computePlays();
+  }
+
+  /** « Ce mois-ci » n'existe que pour l'année en cours */
+  get playsOfMonth(): boolean {
+    return this.playsPeriod === 'month' && this.year === this.currentYear;
+  }
+
+  /** Classement des chansons, de la plus écoutée à la moins écoutée */
+  private computePlays() {
+    const month = this.playsOfMonth ? new Date().getMonth() : null;
+    const count = (months: number[]) =>
+      month === null ? months.reduce((sum, n) => sum + n, 0) : months[month];
+    const rows = (this.plays ?? [])
+      .map((song) => {
+        const creatoke = count(song.creatoke);
+        return {
+          song,
+          creatoke,
+          plays: count(song.chanson) + creatoke,
+          sales: this.yearSales.filter(
+            (s) =>
+              s.titre_chanson === song.title && (month === null || Number(s.month) - 1 === month)
+          ).length,
+        };
+      })
+      .sort((a, b) => b.plays - a.plays || a.song.title.localeCompare(b.song.title, 'fr'));
+    const top = rows[0]?.plays || 1;
+    this.playsTotal = rows.reduce((sum, r) => sum + r.plays, 0);
+    this.playRows = rows.map((r, i) => ({
+      ...r,
+      share: r.plays / top,
+      suggested: i < 3 && r.plays >= PLAYS_TO_SUGGEST && !r.song.highlighted,
+    }));
   }
 
   private loadVisits() {
@@ -277,6 +362,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
       .slice(0, 6);
     const top = rows[0]?.revenue || 1;
     this.topSongs = rows.map((r) => ({ ...r, share: r.revenue / top }));
+    this.computePlays();
 
     this.computeTable();
   }
@@ -372,7 +458,11 @@ export class AnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
             },
           },
           scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: muted } } as any,
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: muted },
+            } as any,
             y: {
               beginAtZero: true,
               suggestedMax: 5,
