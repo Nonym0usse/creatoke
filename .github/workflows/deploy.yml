@@ -41,8 +41,8 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: dist/listen/
           server-dir: /public_html/creatoke/
-          # Si votre hébergeur supporte le FTP sécurisé, remplacez par : ftps
-          protocol: ftp
+          # FTP chiffré : le mot de passe ne circule pas en clair
+          protocol: ftps
           # Le .htaccess du serveur fait référence : celui généré par le
           # build (copie de src/.htaccess) n'est jamais transféré.
           exclude: |
