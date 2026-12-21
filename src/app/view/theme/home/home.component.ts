@@ -33,7 +33,7 @@ export class HomeComponent implements OnInit {
     this.getSongs();
     this.getText();
     this.getBackground();
-    this.docTitle.setTitle('Creatoke - Le site de musique pour les artistes');
+    this.docTitle.setTitle('Créatoké : chansons originales à chanter, avec paroles');
     // Nom du site affiché par Google au-dessus des résultats
     this.seo.setStructuredData({
       '@type': 'WebSite',
