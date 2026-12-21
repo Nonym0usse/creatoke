@@ -13,11 +13,19 @@
     .header-container {
         padding: $header-container-padding-y $header-container-padding-x;
         // Fond et texte suivent le mode (le thème « indigo » du modèle forçait le blanc).
-        background-color: var(--cr-header) !important;
+        background-color: var(--cr-surface) !important;
         color: var(--cr-ink) !important;
+        border: 1px solid rgba(var(--cr-ink-rgb), 0.1);
         border-radius: $header-container-border-radius;
         position: relative;
-        box-shadow: $header-container-box-shadow;
+        box-shadow: 0 6px 20px -6px var(--cr-shadow);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        // Recherche en cours : c'est toute la barre qui s'allume
+        &:has(#search_input:focus) {
+            border-color: $primary;
+            box-shadow: 0 0 0 3px rgba($primary, 0.25), 0 6px 20px -6px var(--cr-shadow);
+        }
     }
 
     .header-text {
@@ -141,17 +149,14 @@
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
-    border: 1px solid rgba(var(--cr-ink-rgb), 0.14);
+    border: 0;
     border-radius: 50%;
     background: none;
-    font-size: 1.15rem;
+    font-size: 1.3rem;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease;
 
-    &:hover {
-        background: rgba(var(--cr-ink-rgb), 0.08);
-        border-color: rgba(var(--cr-ink-rgb), 0.3);
-    }
+    &:hover { background: rgba(var(--cr-ink-rgb), 0.08); }
 
     &:focus-visible {
         outline: 3px solid rgba($primary, 0.5);

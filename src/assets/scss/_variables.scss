@@ -600,11 +600,10 @@ $backdrop-filter:                           blur(0.125rem);
 //
 $header-padding:                            1rem $page-content-padding-x 0;
 $header-container-bg:                       $primary;
-$header-container-padding-y:                0.5rem; // 8px
+$header-container-padding-y:                0;
 $header-container-padding-x:                1.5rem; // 24px
 $header-container-padding-x-sm:             1rem; // 16px
-$header-container-border-radius:            0.375rem; // 6px
-$header-container-box-shadow:               if(isDarkMode(), 0px 1px 1rem 0px rgba($black, 0.25), 0px 1px 2rem 0px rgba($black, 0.3));
+$header-container-border-radius:            0.75rem; // 12px
 
 
 // Search
@@ -613,7 +612,7 @@ $search-bg:                                 if(isDarkMode(), $body-bg, $light-su
 $search-color:                              $body-color;
 $search-max-height:                         20rem; // 320px
 $search-margin-top:                         0.5rem; // 8px
-$search-border-radius:                      1rem; // 16px
+$search-border-radius:                      0.75rem; // 12px
 $search-box-shadow:                         if(isDarkMode(), 0px 1px 1rem 0px rgba($black, 0.1), 0px 1px 2rem 0px rgba($black, 0.2));
 
 $search-padding-y:                          1rem; // 16px

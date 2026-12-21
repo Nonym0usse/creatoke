@@ -17,7 +17,6 @@
         --cr-muted: rgba(255, 255, 255, 0.55); // petits textes secondaires
         --cr-body: #{$body-bg};
         --cr-body-rgb: #{red($body-bg)}, #{green($body-bg)}, #{blue($body-bg)};
-        --cr-header: #131416;
         --cr-surface: #1d1e22;
         --cr-surface-2: #24252b;
         --cr-sunken: #1a1b1f;
@@ -35,7 +34,6 @@
         --cr-muted: rgba(21, 23, 25, 0.72);
         --cr-body: #{$body-bg};
         --cr-body-rgb: #{red($body-bg)}, #{green($body-bg)}, #{blue($body-bg)};
-        --cr-header: #{$light-surface};
         --cr-surface: #{$light-surface};
         --cr-surface-2: #e9ecf1;
         --cr-sunken: #{$light-field};
