@@ -20,6 +20,8 @@
     --swiper-pagination-bullet-height: #{$swiper-pagination-bullet-height};  
     --swiper-pagination-bullet-inactive-color: #{$primary};
 
+    // app-carousel est en ligne par defaut : sans largeur, les deux fleches se superposaient a gauche
+    display: block;
     position: relative;
 
     .swiper {

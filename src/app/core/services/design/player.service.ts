@@ -150,6 +150,13 @@ export class PlayerService {
   }
 
   /**
+   * Prévient au premier démarrage du son, quel que soit le bouton utilisé
+   */
+  onFirstPlay(callback: () => void): void {
+    Amplitude.getAudio().addEventListener('play', callback, { once: true });
+  }
+
+  /**
    * Pause player
    */
   pause(): void {

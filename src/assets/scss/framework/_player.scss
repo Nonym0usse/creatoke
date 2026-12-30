@@ -74,7 +74,26 @@
             .icon-play { display: none; }
             .icon-pause { display: block; }
         }
+
+        // Tant que rien n'a été écouté : la même onde que « Écouter la chanson », en boucle.
+        // Pas au clavier : l'onde cacherait le contour du bouton sélectionné.
+        @media (prefers-reduced-motion: no-preference) {
+            &.is-waiting:not(:focus-visible) {
+                animation: player-wave 2s ease-out infinite;
+                .icon-play { animation: player-icon 2s ease-in-out infinite; }
+            }
+        }
     }
+}
+
+@keyframes player-wave {
+    0% { box-shadow: 0 0 0 0 rgba(137, 56, 209, 0.7); }
+    50%, 100% { box-shadow: 0 0 0 0.9rem rgba(137, 56, 209, 0); }
+}
+
+@keyframes player-icon {
+    0%, 50%, 100% { transform: none; }
+    20% { transform: scale(1.2); }
 }
 
 // Pochette, titre et interprète

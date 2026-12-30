@@ -95,6 +95,12 @@
         .btn-play {
             @include absolute(top 50% left 50%);
             transform: translate(-50%, -50%);
+            // Violet du site dans les deux themes, un peu plus clair sous la souris
+            color: #fff;
+            background: $primary;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+            i { color: #fff; }
+            &:hover, &:focus-visible { color: #fff; background: #6448e0; }
         }
 
         .cover__image__content {
@@ -138,10 +144,7 @@
             width: 2.75rem;
             height: 2.75rem;
             padding: 0;
-            color: #fff;
-            background: #5438d1;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-            i { grid-area: 1 / 1; margin: 0; font-size: 1.4rem; line-height: 1; color: #fff; }
+            i { grid-area: 1 / 1; margin: 0; font-size: 1.4rem; line-height: 1; }
         }
     }
 

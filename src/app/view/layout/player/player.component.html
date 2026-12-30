@@ -36,6 +36,7 @@
         <button
           type="button"
           class="amplitude-play-pause btn btn-icon player-play"
+          [class.is-waiting]="waiting"
           (click)="playPause()"
           aria-label="Lecture ou pause"
         >

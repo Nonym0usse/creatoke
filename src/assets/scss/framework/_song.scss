@@ -127,6 +127,7 @@ $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
 }
 
 .song-player {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
@@ -140,6 +141,36 @@ $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
     // Icône lecture / pause en blanc : le gris par défaut des boutons-icônes se voyait mal sur le violet
     .btn-player { width: 2.75rem; height: 2.75rem; font-size: 1.35rem; color: #fff; }
     .btn-player:hover, .btn-player:focus { color: #fff; }
+
+    // Toute la pastille lance la lecture, pas seulement le rond
+    .btn-player::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+
+    // Survol : la pastille se soulève, l'icône grossit et une onde part du rond.
+    // Pas de transform sur .btn-player : son ::after ne couvrirait plus que le rond.
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    .btn-player i { transition: transform 0.2s ease; }
+
+    @media (hover: hover) {
+        &:hover {
+            transform: translateY(-2px);
+            border-color: #8938d1;
+            box-shadow: 0 0.5rem 1.25rem rgba(84, 56, 209, 0.35);
+            .btn-player { animation: song-player-wave 0.7s ease-out; }
+            .btn-player i { transform: scale(1.2); }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &, .btn-player i { transition: none; }
+        &:hover { transform: none; }
+        &:hover .btn-player { animation: none; }
+        &:hover .btn-player i { transform: none; }
+    }
+}
+
+@keyframes song-player-wave {
+    from { box-shadow: 0 0 0 0 rgba(137, 56, 209, 0.6); }
+    to { box-shadow: 0 0 0 0.9rem rgba(137, 56, 209, 0); }
 }
 
 .song-played {
@@ -347,9 +378,7 @@ $song-gradient: linear-gradient(90deg, #5438d1, #8938d1 60%);
     .song-tag { padding: 0.2rem 0.65rem; font-size: 0.75rem; }
 
     .song-players { gap: 0.6rem; }
-    .song-player { width: 100%; position: relative; }
-    // Toute la ligne lance la lecture, pas seulement le rond
-    .song-player .btn-player::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+    .song-player { width: 100%; }
 
     .song-actions {
         display: grid;

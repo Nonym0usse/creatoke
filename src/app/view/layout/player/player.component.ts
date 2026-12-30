@@ -40,6 +40,9 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
   volumeLevel = 50;
   private lastVolume = 50;
 
+  // Rien n'a encore été écouté depuis l'ouverture du site : le bouton lecture attire l'œil
+  waiting = true;
+
   // Holds song object
   song: any = {};
 
@@ -91,6 +94,10 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.playerService.setupPlayer(this.volume?.nativeElement);
+    this.playerService.onFirstPlay(() => {
+      this.waiting = false;
+      this.ref.markForCheck();
+    });
   }
 
   ngOnDestroy(): void {
