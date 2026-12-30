@@ -244,10 +244,15 @@
                 <button
                   type="button"
                   class="btn song-btn-primary w-100"
-                  (click)="downloadSong(plan.free)"
+                  [disabled]="downloading"
+                  (click)="downloadSong(plan)"
                 >
-                  <i class="ri-download-2-line"></i> Télécharger en
-                  {{ plan.format === 'WAV' ? 'Wav' : plan.format }}
+                  <i class="ri-download-2-line"></i>
+                  {{
+                    downloading === plan.key
+                      ? 'Téléchargement en cours…'
+                      : 'Télécharger en ' + (plan.format === 'WAV' ? 'Wav' : plan.format)
+                  }}
                 </button>
               }
             </div>

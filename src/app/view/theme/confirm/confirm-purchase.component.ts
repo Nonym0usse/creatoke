@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { downloadAudio } from 'src/app/core/utils/download-audio';
 
 @Component({
   selector: 'app-confirm-purchase',
@@ -48,20 +49,7 @@ export class ConfirmPurchaseComponent implements OnInit {
     this.downloading = true;
     this.downloadError = false;
     try {
-      const response = await fetch(this.songUrlDownload);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = this.songName || 'downloaded_song.mp3'; // Fallback name
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Cleanup blob URL
-      URL.revokeObjectURL(url);
+      await downloadAudio(this.songUrlDownload, this.songName || '');
     } catch (error) {
       console.error('Error downloading file:', error);
       this.downloadError = true;

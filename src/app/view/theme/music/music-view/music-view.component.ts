@@ -21,6 +21,7 @@ import { SectionService } from 'src/app/core/services/api/section.service';
 import { NotifyService } from 'src/app/core/services/global/notify.service';
 import { SeoService, SITE_URL } from 'src/app/core/services/global/seo.service';
 import { AuthenticationService } from 'src/app/core/services/global/authentication.service';
+import { downloadAudio } from 'src/app/core/utils/download-audio';
 
 // Lien partagé (?promote=1) : la prise de rendez-vous s'ouvre après 15 secondes d'écoute
 const CALENDLY_AFTER_SECONDS = 15;
@@ -64,6 +65,7 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
   paypalSlow = false;
   private paypalTimer: ReturnType<typeof setTimeout> | undefined;
   copied = false;
+  downloading = ''; // offre gratuite en cours de téléchargement
   pageLoading = true;
   loadError = false;
   // Paiement validé côté PayPal, création de la vente en cours :
@@ -557,28 +559,27 @@ export class MusicViewComponent implements OnInit, OnDestroy, OnChanges {
     this.destroy$.complete();
   }
 
-  downloadSong(url: unknown) {
-    const songUrl = String(url ?? '');
-    if (!songUrl) return;
-    const link = document.createElement('a');
-    link.href = songUrl;
-    link.target = '_blank';
-    const fileName = songUrl.split('/').pop() || 'song.mp3'; // Extract the filename from the URL
-    try {
-      link.download = decodeURIComponent(fileName);
-    } catch {
-      link.download = fileName;
+  async downloadSong(plan: { key: string; free: unknown }) {
+    const url = String(plan.free ?? '');
+    if (this.downloading) return;
+    if (!url) {
+      this.notifyDownloadFailed();
+      return;
     }
-    link.style.display = 'none';
+    this.downloading = plan.key;
+    try {
+      const version = plan.key.endsWith('_creatoke') ? ' (créatoké)' : '';
+      await downloadAudio(url, `${(this.song.title ?? '').trim()}${version}`);
+    } catch (error) {
+      console.error('downloadSong error:', error);
+      this.notifyDownloadFailed();
+    } finally {
+      this.downloading = '';
+    }
+  }
 
-    document.body.appendChild(link);
-    link.click();
-
-    // Delay to allow the browser to initiate the download
-    setTimeout(() => {
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(link.href);
-    }, 100);
+  private notifyDownloadFailed(): void {
+    this.notify.error("Le téléchargement n'a pas abouti. Réessayez dans un instant.");
   }
 
   /**
