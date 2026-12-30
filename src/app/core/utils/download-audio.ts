@@ -16,7 +16,12 @@ export async function downloadAudio(url: string, title: string): Promise<void> {
 
   const link = document.createElement('a');
   link.href = blobUrl;
-  const name = title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'creatoke';
+  // Sans les points de fin du titre : « Titre... » donnerait « Titre....mp3 »
+  const name =
+    title
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .replace(/[.…\s]+(?=$| \()/g, '')
+      .trim() || 'creatoke';
   link.download = name + (extension.toLowerCase() || '.mp3');
   link.style.display = 'none';
   document.body.appendChild(link);
