@@ -611,6 +611,19 @@ export class ProspectsComponent implements OnInit {
     }
   }
 
+  /** Demande le nom du modèle : l'objet est proposé, il reste à valider */
+  nameTemplate() {
+    const editor = this.editor;
+    if (!editor || !this.checkText()) return;
+    editor.name = editor.subject.trim().slice(0, 120);
+    editor.naming = true;
+    setTimeout(() => {
+      const field = document.getElementById('pr-new-name') as HTMLInputElement | null;
+      field?.focus();
+      field?.select();
+    });
+  }
+
   async saveText() {
     const editor = this.editor;
     if (!editor || this.busy || !this.checkText()) return;
@@ -628,7 +641,7 @@ export class ProspectsComponent implements OnInit {
           : editor.kind === 'saved' && editor.id
             ? await this.prospectService.updateSavedTemplate(editor.id, { name, ...text })
             : await this.prospectService.createSavedTemplate({ name, ...text });
-      checkResponse(response);
+      const { data } = checkResponse(response);
       await this.loadTemplates();
       this.notify.success(
         editor.kind === 'auto'
@@ -636,9 +649,11 @@ export class ProspectsComponent implements OnInit {
           : `Le modèle « ${name} » est enregistré.`
       );
       if (editor.kind === 'write') {
-        // On reste sur l'e-mail en cours d'écriture
+        // On reste sur l'e-mail en cours d'écriture, avec le nouveau modèle choisi dans la liste
         editor.naming = false;
         editor.name = '';
+        if (this.savedTemplates.some((t) => t.id === data?.id)) editor.source = 'saved:' + data.id;
+        this.clean = this.content;
       } else {
         this.leave();
       }

@@ -442,7 +442,9 @@
 
             @if (editor.naming) {
               <div class="pr-naming">
-                <label class="form-label" for="pr-new-name">Nom du modèle</label>
+                <label class="form-label" for="pr-new-name"
+                  >Nom du modèle <small>pour le retrouver dans la liste</small></label
+                >
                 <div>
                   <input
                     id="pr-new-name"
@@ -459,7 +461,7 @@
                     [disabled]="busy"
                     (click)="saveText()"
                   >
-                    Enregistrer
+                    Enregistrer le modèle
                   </button>
                 </div>
               </div>
@@ -471,7 +473,7 @@
                   <i class="ri-send-plane-fill"></i> {{ busy ? 'Un instant…' : 'Envoyer' }}
                 </button>
                 @if (!editor.naming) {
-                  <button type="button" class="pr-link" (click)="editor.naming = true">
+                  <button type="button" class="pr-link" (click)="nameTemplate()">
                     Garder ce texte comme modèle
                   </button>
                 }

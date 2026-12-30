@@ -237,7 +237,7 @@ label small { margin-left: 0.3rem; font-weight: 400; color: $muted; }
   button { padding: 0.2rem 0.65rem; border: 1px solid rgba(var(--cr-ink-rgb), 0.2); border-radius: 999px; color: var(--cr-ink); background: transparent; &:hover { border-color: var(--cr-link); } }
 }
 
-.pr-naming > div { display: flex; gap: 0.5rem; }
+.pr-naming > div { display: flex; flex-wrap: wrap; gap: 0.5rem; .form-control { flex: 1 1 12rem; width: auto; } .btn { white-space: nowrap; } }
 
 .pr-preview {
   gap: 0.75rem;
